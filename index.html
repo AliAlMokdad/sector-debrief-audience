@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="css/motion.css?v=2026-12-23">
 <link rel="stylesheet" href="css/night.css?v=2026-12-23b">
 <link rel="stylesheet" href="css/phone.css?v=2026-12-23b" media="(max-width: 640px)">
+<link rel="stylesheet" href="css/paint.css?v=2026-12-23">
 </head>
 <body>
 <div class="bg" aria-hidden="true">
@@ -57,17 +58,19 @@
 
 <main>
 <section class="panel active" id="all" data-view="all" role="tabpanel" aria-label="All platforms">
+  <div class="ground" aria-hidden="true"><i class="edge"></i><i class="end"></i></div>
   <div class="wrap">
     <div class="summary" id="t-summary"></div>
     <div class="grid">
       <div class="card c7" id="t-gender-card"><h2>Gender</h2><div id="t-gender"></div></div>
       <div class="card c5" id="t-share-card"><h2>Total by platform</h2><div id="t-share"></div></div>
       <div class="card c12" id="t-age-card"><h2>Age</h2><div id="t-age"></div></div>
-      <div class="card c12" id="t-geo-card"><h2>Countries</h2><div id="t-geo"></div></div>
+      <div class="card c12" id="t-geo-card"><i class="sweep" aria-hidden="true"></i><h2>Countries</h2><div id="t-geo"></div></div>
     </div>
   </div>
 </section>
 <section class="panel" id="video" data-view="video" role="tabpanel" aria-label="Video">
+  <div class="ground" aria-hidden="true"><i class="edge"></i><i class="sign"></i><i class="end"></i></div>
   <div class="wrap">
     <div class="summary" id="v-summary"></div>
     <div class="grid">
@@ -85,6 +88,7 @@
 </section>
 
 <section class="panel" id="audio" data-view="audio" role="tabpanel" aria-label="Audio">
+  <div class="ground" aria-hidden="true"><i class="edge"></i><i class="sign"></i><i class="end"></i></div>
   <div class="wrap">
     <div class="summary" id="a-summary"></div>
     <div class="grid">
@@ -99,6 +103,7 @@
   </div>
 </section>
 <section class="panel" id="website" data-view="website" role="tabpanel" aria-label="Website">
+  <div class="ground" aria-hidden="true"><i class="edge"></i><i class="sign"></i><i class="end"></i></div>
   <div class="wrap">
     <div class="summary" id="w-summary"></div>
     <div class="grid">
@@ -111,6 +116,7 @@
 </main>
 
 
-<script src="js/dash.js?v=2026-12-23"></script>
+<script src="js/dash.js?v=2026-12-23b"></script>
+<script src="js/paint.js?v=2026-12-23" defer></script>
 </body>
 </html>
