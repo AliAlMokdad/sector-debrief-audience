@@ -1,0 +1,151 @@
+/* Motion and the finer finish. One idea: the numbers do the moving, and each thing moves once, when it is on the screen. */
+:root { --out: cubic-bezier(.16, 1, .3, 1); --swift: cubic-bezier(.4, 0, .2, 1); }
+
+/* five numbers on one line on a laptop */
+@media (min-width: 1100px) { #all .summary { display: grid; grid-template-columns: 1.36fr .93fr 1fr 1.33fr 1.25fr; } #all .summary > .kpi { min-width: 0; } }
+#all .kpi .l { white-space: normal; }
+#all .summary > .kpi:not(.hero) { display: flex; flex-direction: column; }
+#all .summary > .kpi:not(.hero) .v { margin-top: auto; }
+#all .summary > .kpi:not(.hero) .s { min-height: 1.4em; }
+
+/* numbers on reels */
+.reel { display: inline-flex; line-height: 1.16; vertical-align: top; }
+.reel { font-variant-numeric: lining-nums proportional-nums; }
+.reel .d { position: relative; display: block; height: 1.16em; overflow: hidden; -webkit-mask: linear-gradient(transparent, #000 9%, #000 91%, transparent); mask: linear-gradient(transparent, #000 9%, #000 91%, transparent); }
+.reel .d > em { font-style: normal; visibility: hidden; }
+.reel .d > span { position: absolute; left: -.3em; right: -.3em; top: 0; text-align: center; transform: translateY(calc((10 + var(--d)) * -1.16em)); }
+.reel b { display: block; height: 1.16em; font-weight: inherit; }
+.motion .reel .d > span { animation: reel 1.7s var(--out) both; animation-delay: calc(.08s + var(--k) * 70ms); }
+@keyframes reel { from { transform: translateY(0); } }
+.kpi .v { line-height: 1.16; margin: -2px 0 0; }
+
+/* the total: its own year behind it */
+.summary > .kpi.hero { overflow: hidden; justify-content: flex-start; padding-bottom: 46px; }
+.kpi.hero .climb { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+.kpi.hero .l, .kpi.hero .v { position: relative; z-index: 1; }
+.summary > .kpi.hero::after { opacity: .5; }
+
+/* the mark under the tabs slides */
+@media (min-width: 641px) { .tabs { position: relative; } }
+.tabs .ink { position: absolute; bottom: -1px; height: 2px; background: var(--accent, var(--plum)); border-radius: 2px; pointer-events: none; transition: left .48s var(--out), width .48s var(--out), background-color .3s ease; }
+body[data-view=all] .ink { --accent: var(--plum); }
+body[data-view=video] .ink { --accent: var(--cobalt); }
+body[data-view=audio] .ink { --accent: var(--crimson); }
+body[data-view=website] .ink { --accent: var(--forest); }
+.tab[aria-selected="true"] { border-color: transparent !important; box-shadow: none !important; }
+.tab svg { transition: transform .4s var(--out); }
+.tab:hover svg, .tab[aria-selected="true"] svg { transform: scale(1.08); }
+
+/* a tab opens from the side you went to; nothing may stick out sideways, or a phone moves its tab bar */
+main { overflow-x: clip; }
+.motion .panel.active { animation: side .55s var(--out) both; }
+@keyframes side { from { opacity: 0; transform: translateX(calc(var(--from, 1) * 26px)); } }
+.motion .summary .kpi { animation: none; }
+
+/* lists: bars grow and their numbers follow, row by row */
+.motion .list .f { animation: grow 1.15s var(--out) both; animation-delay: calc(var(--i, 0) * 34ms); }
+@keyframes grow { from { transform: scaleX(0); } }
+.motion .list li:not(.heads) .c, .motion .list li:not(.heads) .v { animation: come .5s ease both; animation-delay: calc(.12s + var(--i, 0) * 34ms); }
+@keyframes come { from { opacity: 0; } }
+.motion .card:not(.play) .list .f, .motion .card:not(.play) .list .c, .motion .card:not(.play) .list .v, .motion .card:not(.play) .chart .col, .motion .card:not(.play) .chart .val { animation-play-state: paused; }
+.motion .chart .col { animation: rise .95s var(--out) both; animation-delay: calc(var(--i, 0) * 55ms); }
+@keyframes rise { from { transform: scaleY(0); } }
+.motion .chart .val { animation: come .5s ease both; animation-delay: calc(.35s + var(--i, 0) * 55ms); }
+.motion .chart path, .motion .chart .end-dot, .motion .chart .end-val, .motion .donut circle, .motion .donut-v { animation: none; }
+
+/* charts: the point rides the line; a finger reads any day */
+.chart { touch-action: pan-y; }
+.chart .hair { stroke: var(--ink); stroke-opacity: .28; stroke-width: 1; opacity: 0; transition: opacity .15s ease; }
+.chart .end-dot { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+#a-daily .end-dot { fill: var(--ink-mute); stroke: var(--card); }
+.chart .end-day { fill: var(--ink-mute); font-size: 12px; }
+.chart .end-val, .chart .end-day { paint-order: stroke; stroke: var(--card); stroke-width: 5px; stroke-linejoin: round; }
+
+/* the year on the map */
+.year { position: relative; }
+.clock { display: flex; align-items: baseline; justify-content: flex-end; gap: 18px; position: absolute; right: 0; top: -44px; }
+.clock .mo { color: var(--ink-mute); font: 500 15px/1.2 var(--text); }
+.clock .su { min-width: 5.1ch; color: var(--plum-deep); font: 600 30px/1 var(--display); font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.02em; text-align: right; }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 32px; align-items: center; }
+.map { max-height: 600px; }
+.map .land.off { fill: #E7DFCF; stroke: rgba(255, 253, 247, .95); }
+.map .land.on { fill: url(#landg); opacity: 0; transition: opacity .9s ease; }
+.map .land.on.lit { opacity: 1; }
+.ended .map .land.on { transition-duration: 1.4s; }
+.map .pin { animation: none !important; opacity: 0; transition: opacity .3s ease; }
+.map .pin.in { opacity: 1; }
+.map .pin circle.pa, .map .pin circle.halo { transform: scale(0); transition: transform .8s var(--out), fill-opacity .18s ease, stroke-width .18s ease; }
+.ended .map .pin circle.pa, .ended .map .pin circle.halo { transform: none; }
+.map .wave { fill: none; stroke: #20467F; stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: wave 1s ease-out both; pointer-events: none; }
+@keyframes wave { from { opacity: .75; transform: scale(1); } to { opacity: 0; transform: scale(3.1); } }
+
+.race { position: relative; margin: 0; padding: 0; list-style: none; height: calc(var(--n) * 47px); overflow: hidden; }
+.race li { position: absolute; left: 0; right: 0; top: 0; height: 47px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 7px 12px; transform: translateY(calc(var(--y, 0) * 47px)); transition: transform .55s var(--swift), opacity .35s ease; }
+.race li.out { opacity: 0; }
+.race .n { color: var(--ink); font: 500 15px/1.1 var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.race .c { color: var(--ink); font: 600 15px/1.1 var(--text); font-variant-numeric: tabular-nums; }
+.race .b { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.race .b i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #5B3A63, #20467F); transform-origin: left center; }
+
+.time { display: flex; align-items: flex-start; gap: 18px; margin: 14px 0 16px; }
+.time .go { flex: none; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: var(--plum-deep); color: #FFFDF7; cursor: pointer; transition: transform .3s var(--out), background-color .2s ease; }
+.time .go:hover { transform: scale(1.06); background: var(--plum); }
+.time .go:active { transform: scale(.96); }
+.time .go svg { width: 21px; height: 21px; }
+.time .go:focus-visible, .track:focus-visible { outline: 2px solid var(--plum); outline-offset: 4px; }
+.track { position: relative; flex: 1; height: 68px; cursor: ew-resize; touch-action: pan-y; border-radius: 4px; user-select: none; -webkit-user-select: none; }
+.weeks { position: absolute; left: 0; right: 0; top: 0; height: 44px; display: flex; align-items: flex-end; gap: 3px; }
+.weeks i { flex: 1; height: calc(var(--h) * 100%); border-radius: 2px 2px 0 0; background: #DCD2C1; transition: background-color .25s ease; }
+.weeks i.past { background: #7D5E8C; }
+.track .head { position: absolute; top: -5px; height: 54px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 2px; pointer-events: none; }
+.track .head::before { content: ''; position: absolute; left: 50%; top: -4px; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%; background: var(--ink); }
+.months { position: absolute; left: 0; right: 0; top: 51px; }
+.months span { position: absolute; color: var(--ink-mute); font: 400 12.5px/1 var(--text); white-space: nowrap; }
+
+/* gender: two bars with some weight to them */
+@media (min-width: 641px) {
+  .list.two { justify-content: flex-start; padding: 0; gap: 0; }
+  .list.two li.heads { margin-bottom: 0; }
+  .list.two li:not(.heads) { flex: 1; }
+  .list.two .tt { gap: 7px; }
+  .list.two .tt .t, .list.two .tt .f { height: 11px; border-radius: 3px; }
+  .list.two .v { font-size: 17px; font-weight: 600; }
+  .list.two .n { font-size: 16px; }
+}
+
+/* labels keep to one line in the narrow cards */
+@media (min-width: 641px) {
+  #v-age .list.nums li, #v-dev .list.nums li { grid-template-columns: 104px minmax(50px, 1fr) 80px 56px; gap: 14px; }
+  #v-age .list .n, #v-dev .list .n { white-space: nowrap; }
+}
+
+/* the ground is painted when the page opens */
+.motion .bg .stroke path { stroke-dasharray: 1 1; animation: paint 2.6s .1s var(--swift) both; }
+.motion .bg .s2 path { animation-delay: .5s; }
+.motion .bg .s3 path { animation-delay: .9s; }
+.motion .swash path { stroke-dasharray: 1 1; animation: paint 1s .45s var(--out) both; }
+@keyframes paint { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+@media (max-width: 1100px) { .stage { grid-template-columns: 1fr; gap: 18px; } }
+@media (max-width: 640px) {
+  .map { width: 148vw; }
+  .stage { gap: 4px; }
+  .summary > .kpi.hero { padding-bottom: 34px; }
+  .clock { position: static; justify-content: space-between; margin: -4px 0 12px; }
+  .clock .su { font-size: 28px; }
+  .race { height: calc(var(--n) * 42px); margin-top: 2px; }
+  .race li { height: 42px; transform: translateY(calc(var(--y, 0) * 42px)); }
+  .time { gap: 14px; margin: 12px 0 14px; }
+  .weeks { gap: 1.5px; }
+  .tabs .ink { bottom: auto; top: -1px; height: 3px; transform: scaleX(.5); }
+  .tab[aria-selected="true"]::after { display: none; }
+  .motion .list .f, .motion .list li:not(.heads) .c, .motion .list li:not(.heads) .v { animation-delay: calc(var(--i, 0) * 26ms); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabs .ink, .race li, .map .land.on, .map .pin, .map .pin circle, .weeks i, .time .go { transition: none !important; }
+  .wave { display: none; }
+}
+@media print {
+  .time, .clock, .race { display: none; }
+  .stage { grid-template-columns: 1fr; }
+}

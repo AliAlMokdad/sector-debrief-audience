@@ -9,14 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/dash.css?v=2026-09-14c">
-<!--
-ANTI_SLOP_BRIEF
-bold move: none by design. The model is YouTube Studio and Spotify for Creators: plain cards, complete lists with % shares, one colour per platform. Restraint is the decision.
-type: Fraunces only for the page title; Inter with tabular figures for everything else.
-colour: the site's paper (#FAF6EA) and ink (#1A1614); cobalt bars for video, crimson for audio; nothing else coloured except the platform logos.
-content shape: key numbers, then the audience breakdowns first (locations with every country, age and gender, device or app), then the time series. No sentence titles, no annotations, no narrative.
-verifiable: every number comes from data/audience.json, built by build/build_data.py from the exports plus the figures read from the Spotify audience page; the footer names the sources and dates.
--->
+<link rel="stylesheet" href="css/motion.css?v=2026-12-23">
+<link rel="stylesheet" href="css/night.css?v=2026-12-23">
+<link rel="stylesheet" href="css/phone.css?v=2026-12-23" media="(max-width: 640px)">
 </head>
 <body>
 <div class="bg" aria-hidden="true">
@@ -56,13 +51,17 @@ verifiable: every number comes from data/audience.json, built by build/build_dat
   </div>
 </header>
 
+<section class="scene" id="scene" aria-label="The year"><div class="wrap">
+  <div class="sc active" data-view="all"></div><div class="sc" data-view="video"></div><div class="sc" data-view="audio"></div><div class="sc" data-view="website"></div>
+</div></section>
+
 <main>
 <section class="panel active" id="all" data-view="all" role="tabpanel" aria-label="All platforms">
   <div class="wrap">
     <div class="summary" id="t-summary"></div>
     <div class="grid">
-      <div class="card c4" id="t-share-card"><h2>Total by platform</h2><div id="t-share"></div></div>
-      <div class="card c8" id="t-gender-card"><h2>Gender</h2><div id="t-gender"></div></div>
+      <div class="card c7" id="t-gender-card"><h2>Gender</h2><div id="t-gender"></div></div>
+      <div class="card c5" id="t-share-card"><h2>Total by platform</h2><div id="t-share"></div></div>
       <div class="card c12" id="t-age-card"><h2>Age</h2><div id="t-age"></div></div>
       <div class="card c12" id="t-geo-card"><h2>Countries</h2><div id="t-geo"></div></div>
     </div>
@@ -80,7 +79,7 @@ verifiable: every number comes from data/audience.json, built by build/build_dat
         <div class="card" id="v-sub-card"><h2>Subscribers</h2><p class="p" id="v-sub-p"></p><div id="v-sub"></div></div>
       </div>
       <div class="card c6" id="v-daily-card"><h2>Views</h2><p class="p" id="v-daily-p"></p><div id="v-daily"></div><p class="foot" id="v-daily-foot"></p></div>
-      <div class="card c6" id="v-month-card"><h2>Views by month</h2><div id="v-month"></div></div>
+      <div class="card c12" id="v-month-card"><h2>Views by month</h2><div id="v-month"></div></div>
     </div>
   </div>
 </section>
@@ -112,6 +111,6 @@ verifiable: every number comes from data/audience.json, built by build/build_dat
 </main>
 
 
-<script src="js/dash.js?v=2026-09-14d"></script>
+<script src="js/dash.js?v=2026-12-23"></script>
 </body>
 </html>

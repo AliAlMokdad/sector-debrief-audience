@@ -42,6 +42,7 @@ def ring_area_centroid(ring):
     return abs(a), (cx / (6 * a), cy / (6 * a))
 
 paths = []
+per = {}
 largest = {}  # name -> (area, centroid lon lat)
 for f in geo['features']:
     name = f['properties']['NAME']
@@ -58,6 +59,7 @@ for f in geo['features']:
             pts = [px(lon, max(LAT_MIN, min(LAT_MAX, lat))) for lon, lat in ring]
             d = 'M' + 'L'.join(f'{x:.1f} {y:.1f}' for x, y in pts) + 'Z'
             paths.append(d)
+            per[name] = per.get(name, '') + d
 land = ''.join(paths)
 
 ALIAS = {
@@ -68,11 +70,13 @@ MANUAL = {
     'United States': (-98.6, 39.8), 'France': (2.4, 46.6), 'Norway': (9.0, 61.5), 'Malaysia': (101.9, 4.2), 'New Zealand': (172.5, -41.5),
     'Singapore': (103.82, 1.35), 'Denmark': (9.8, 56.1), 'Netherlands': (5.3, 52.2), 'Japan': (138.0, 36.5), 'Indonesia': (113.0, -2.5),
     'Philippines': (121.0, 15.6), 'Canada': (-100.0, 58.0), 'Russia': (60.0, 58.0), 'Chile': (-71.0, -35.0), 'Vietnam': (105.6, 20.9),
-    'United Kingdom': (-1.8, 53.0), 'Italy': (12.5, 42.8), 'Greece': (22.0, 39.0), 'Croatia': (16.0, 45.3), 'Palestine': (35.2, 31.9),
-    'Qatar': (51.2, 25.3), 'Lebanon': (35.85, 33.9), 'Jordan': (36.5, 31.2), 'Israel': (34.9, 31.5), 'Kenya': (37.9, 0.5),
+    'United Kingdom': (-1.8, 53.0), 'Italy': (12.5, 42.8), 'Greece': (22.0, 39.0), 'Croatia': (16.0, 45.3), 'Palestine': (35.25, 32.05),
+    'Mauritius': (57.6, -20.3), 'Qatar': (51.2, 25.3), 'Lebanon': (35.85, 33.9), 'Jordan': (36.5, 31.2), 'Israel': (34.85, 30.75), 'Kenya': (37.9, 0.5),
+    'Bahrain': (50.55, 26.05), 'Luxembourg': (6.1, 49.8), 'Malta': (14.4, 35.9), 'Hong Kong': (114.15, 22.4),
 }
 
-names = set(g['name'] for g in aud['video']['geography']) | set(g['name'] for g in aud['audio']['geography_pct'])
+every = set(g['name'] for g in aud['website']['countries'])
+names = every | set(g['name'] for g in aud['video']['geography']) | set(g['name'] for g in aud['audio']['geography_pct'])
 pins, missing = {}, []
 for nm in sorted(names):
     if nm in MANUAL:
@@ -105,7 +109,7 @@ bad = []
 for nm in sorted(names):
     lon, lat = MANUAL[nm] if nm in MANUAL else largest[ALIAS.get(nm, nm)][1]
     hit = country_at(lon, lat)
-    if nm != 'Singapore' and hit != ALIAS.get(nm, nm):
+    if nm not in ('Singapore', 'Mauritius', 'Bahrain', 'Hong Kong', 'Malta') and hit != ALIAS.get(nm, nm):
         bad.append((nm, hit))
 if bad:
     print('PIN OUTSIDE ITS COUNTRY:', bad); sys.exit(1)
@@ -116,7 +120,8 @@ def seg(points):
 frame = seg([px(-180, lat) for lat in range(int(LAT_MAX), int(LAT_MIN) - 1, -1)] + [px(lon, LAT_MIN) for lon in range(-180, 181, 2)] + [px(180, lat) for lat in range(int(LAT_MIN), int(LAT_MAX) + 1)] + [px(lon, LAT_MAX) for lon in range(180, -181, -2)]) + 'Z'
 grat = ''.join(seg([px(lon, lat) for lat in range(int(LAT_MIN), int(LAT_MAX) + 1)]) for lon in range(-150, 151, 30))
 grat += ''.join(seg([px(lon, lat) for lon in range(-180, 181, 2)]) for lat in (-30, 0, 30, 60))
-out = {'source': 'Natural Earth 1:110m admin 0 countries, public domain; Equal Earth projection; Antarctica omitted', 'w': round(W), 'h': round(H, 1), 'land': land, 'frame': frame, 'grat': grat, 'pins': pins}
+out = {'source': 'Natural Earth 1:110m admin 0 countries, public domain; Equal Earth projection; Antarctica omitted', 'w': round(W), 'h': round(H, 1), 'land': land, 'lands': {nm: per[ALIAS.get(nm, nm)] for nm in sorted(names | every) if ALIAS.get(nm, nm) in per}, 'frame': frame, 'grat': grat, 'pins': pins}
+print('reached but without a shape on this map:', sorted(nm for nm in names | every if ALIAS.get(nm, nm) not in per))
 json.dump(out, open(ROOT / 'data/world.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print(f'land {len(land)//1000} KB, {len(paths)} rings, frame {W:.0f} x {H:.1f}, pins {len(pins)}')
 # sanity: a few known positions

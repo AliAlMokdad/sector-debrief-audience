@@ -1,5 +1,7 @@
 # The Sector Debrief · Audience
 
-A static page showing the audience of The Sector Debrief per platform: the YouTube channel, the podcast feed, and the website in Google Search.
+A static page showing the audience of The Sector Debrief: the YouTube channel, the podcast feed, and the website in Google Search, together and one by one.
 
-The numbers come from the platforms' own exports (YouTube Studio, Spotify for Creators, Google Search Console). `build/build_data.py` reads the export files and writes `data/audience.json`; the page renders from that file with no libraries. Updated monthly.
+The numbers come from the platforms' own statistics and are kept in `data/audience.json`; the page draws itself from that file with no libraries. Numbers marked ≈ are close estimates. Countries are grouped by region following the United Nations classification (UN Statistics Division, standard M49). The world map is Natural Earth, public domain, in the Equal Earth projection (`build/build_map.py`).
+
+Updated quarterly.
