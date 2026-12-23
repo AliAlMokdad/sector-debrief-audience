@@ -1,10 +1,10 @@
-/* The painted strokes: each one is laid when its place comes into view, then moves slowly, like a ribbon in water. The microphone on About plays its film while it is on screen.
+/* The painted strokes: each one is laid when its place comes into view, then drifts very slowly in one wide bend, the same whether the page is scrolled or not. The microphone on the blog plays its film while it is on screen.
    Nothing moves for people who ask for less motion, when data is being saved, or after the pause button. */
 (function () {
   var mq = matchMedia('(prefers-reduced-motion: reduce)'), net = navigator.connection || {}, off = mq.matches || !!net.saveData, root = document.documentElement;
   try { off = off || sessionStorage.getItem('still') === '1'; } catch (e) {}
   if (!('IntersectionObserver' in window)) return;
-  var cache = {}, all = [], loop = 0, last = 0, push = 0, sy = 0, N = 8, LAY = 1700;
+  var cache = {}, all = [], loop = 0, last = 0, N = 6, LAY = 1700;
   function picture(el) { var m = /url\("?([^")]+)"?\)/.exec(getComputedStyle(el).backgroundImage), u = m && m[1]; if (!u) return null; if (!cache[u]) cache[u] = new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = no; i.src = u; }); return cache[u]; }
   function ease(t) { return t < .5 ? 2 * t * t : 1 - Math.pow(2 - 2 * t, 2) / 2; }
   function build(p) {
@@ -28,17 +28,17 @@
       var B = p.bars, bw = p.iw * B[2]; for (i = 0; i < B[0]; i++) { var bx = p.off + p.iw * B[1] + i * bw, up = Math.max(0, Math.min(1, g * 2.2 - i / B[0])), z = Math.max(.24, .66 + .34 * (.6 * Math.sin(t * (1.9 + i % 4 * .37) + i * 1.9) + .4 * Math.sin(t * (3.1 - i % 3 * .4) + i * .8))) * ease(up); if (z > .01) x.drawImage(p.s, bx, 0, bw, p.ih, bx, p.ih * B[3] * (1 - z), bw, p.ih * z); }
       return;
     }
-    var A = p.amp(p.h) * k, L = p.mark ? W * 1.7 : Math.max(560, p.w * .62) * k, a = 6.2832 / L, f = p.f, o = p.o + push, tip = g < 1 ? ease(g) * (W + 90 * k) : 0;
+    var A = p.amp(p.h) * k, L = p.mark ? W * 2.6 : Math.max(900, p.w * 1.7) * k, a = 6.2832 / L, f = p.f, o = p.o, tip = g < 1 ? ease(g) * (W + 90 * k) : 0;
     for (var c = 0, j = 0; c < W; c += N, j++) {
       var h = p.bot[j] - p.top[j], m = Math.min(N, W - c); if (h <= 0) continue;
       if (tip) { var q = (tip - (p.back ? W - c : c)) / (90 * k); if (q <= 0) continue; x.globalAlpha = Math.min(1, q); }
-      x.drawImage(p.s, c, p.top[j], m, h, c, p.pad + p.top[j] + A * (.66 * Math.sin(c * a - t * f + o) + .34 * Math.sin(c * a * 1.73 + t * f * .61 + o * 2)), m, h);
+      x.drawImage(p.s, c, p.top[j], m, h, c, p.pad + p.top[j] + A * (.8 * Math.sin(c * a - t * f + o) + .2 * Math.sin(c * a * 1.4 - t * f * .7 + o * 2)), m, h);
     }
     x.globalAlpha = 1;
   }
   function live() { return !off && !document.hidden && all.some(function (p) { return p.c && p.seen; }); }
   function tick() { if (!loop && live()) loop = requestAnimationFrame(step); }
-  function step(now) { loop = 0; if (!live()) return; if (now - last > 30) { last = now; var to = scrollY * .0016; push += (to - sy) * .10; sy += (to - sy) * .10; for (var i = 0; i < all.length; i++) if (all[i].c && all[i].seen) draw(all[i], performance.now()); } loop = requestAnimationFrame(step); }
+  function step(now) { loop = 0; if (!live()) return; if (now - last > 30) { last = now; for (var i = 0; i < all.length; i++) if (all[i].c && all[i].seen) draw(all[i], performance.now()); } loop = requestAnimationFrame(step); }
   function find(el) { for (var i = 0; i < all.length; i++) if (all[i].el === el) return all[i]; }
   var near = new IntersectionObserver(function (es) { es.forEach(function (e) { var p = find(e.target); p.near = e.isIntersecting; if (p.near) { if (!off) build(p); } else drop(p); }); }, { rootMargin: '300px 0px' });
   var seen = new IntersectionObserver(function (es) { es.forEach(function (e) { var p = find(e.target); p.seen = e.isIntersecting; if (e.intersectionRatio >= .12 && !p.born) p.born = performance.now() + p.wait; }); tick(); }, { threshold: [0, .12, .3] });
@@ -50,7 +50,7 @@
   function begin() {
     [].forEach.call(document.querySelectorAll('.paint i, .ground i, .sweep, .ribs'), function (el, i) {
       var k = el.classList, sign = k.contains('sign'), sound = sign && !!el.closest('#audio'), mark = k.contains('mark'); if (sign && !sound) return;
-      var p = { el: el, host: k.contains('sweep') || k.contains('ribs') ? el : el.closest('.paint, .ground'), mark: mark, bars: sound ? [14, 15 / 900, 62 / 900, .5] : k.contains('ribs') ? [9, 0, 1 / 9, 30 / 66] : null, back: /gold|green|red|sweep/.test(el.className), wait: k.contains('ribs') ? 1100 : mark || sound ? 350 : 60, o: i * 1.37, f: .72 + i % 3 * .11, born: 0, near: false, seen: false, c: null, amp: function (h) { return mark ? 5 : k.contains('edge') ? Math.min(9, h * .05) : Math.max(6, Math.min(17, h * .04)); } }; all.push(p); near.observe(el); seen.observe(el);
+      var p = { el: el, host: k.contains('sweep') || k.contains('ribs') ? el : el.closest('.paint, .ground'), mark: mark, bars: sound ? [14, 15 / 900, 62 / 900, .5] : k.contains('ribs') ? [9, 0, 1 / 9, 30 / 66] : null, back: /gold|green|red|sweep/.test(el.className), wait: k.contains('ribs') ? 1100 : mark || sound ? 350 : 60, o: i * 1.37, f: .30 + i % 3 * .04, born: 0, near: false, seen: false, c: null, amp: function (h) { return mark ? 3 : k.contains('edge') ? 5 : Math.max(5, Math.min(11, h * .026)); } }; all.push(p); near.observe(el); seen.observe(el);
     });
     [].forEach.call(document.querySelectorAll('.mic'), function (el) { mics.push({ el: el, v: el.querySelector('video'), seen: false }); mic.observe(el); });
     mood();
@@ -63,7 +63,6 @@
     if (mq.addEventListener) mq.addEventListener('change', function () { off = mq.matches; apply(); });
     document.addEventListener('visibilitychange', function () { films(); tick(); });
     var rt, lw = innerWidth; addEventListener('resize', function () { if (innerWidth === lw) return; lw = innerWidth; clearTimeout(rt); rt = setTimeout(function () { all.forEach(function (p) { if (p.c) { drop(p); build(p); } }); }, 200); });
-    sy = scrollY * .0016;
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin); else begin();
 })();
