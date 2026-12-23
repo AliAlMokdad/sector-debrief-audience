@@ -314,3 +314,7 @@ body { background: #FAF6EA; padding-bottom: 0; }
 /* an address ending in #all or #video opens the page at its top, not at the part below the opening */
 .panel { scroll-margin-top: 20000px; }
 @media (min-width: 1181px) { .embedded .top { padding-top: 22px; } .embedded .scene .wrap { padding-top: 110px; padding-bottom: 26px; } }
+/* until the numbers are here, the opening keeps its place and nothing below it shows, so the page does not jump */
+.sc.active:empty { min-height: 640px; }
+@media (min-width: 641px) and (max-width: 980px) { .sc.active:empty { min-height: 1000px; } }
+body:has(.sc.active:empty) main { visibility: hidden; }
