@@ -1,10 +1,19 @@
 /* Renders the audience page from data/audience.json. Inline SVG and HTML, no libraries. */
 (async function () {
+  // inside the website the title and the tabs stand under its bar from the first moment
+  if (window.parent !== window && !new URLSearchParams(location.search).has('standalone')) document.documentElement.classList.add('embedded');
+  { const h = +new URLSearchParams(location.search).get('h'); if (h > 400) { document.documentElement.classList.add('low'); document.documentElement.style.setProperty('--wh', h + 'px'); } }      // the height of a low window around the frame
   // a where-request that arrives before the page has rendered is kept and answered once it has
   let pendingWhere = null, onWhere = null;
   if (window.parent !== window) addEventListener('message', e => { if (e.data && e.data.type === 'sd-audience-where') { if (onWhere) onWhere(e); else pendingWhere = e; } });
-  const D = await fetch('data/audience.json', { cache: 'no-store' }).then(r => r.json());
-  const WORLD = await fetch('data/world.json', { cache: 'no-store' }).then(r => r.json()).catch(() => null);
+  // both are asked for at once, and nobody waits for ever: without the map the page shows its numbers alone
+  const json = (url, ms) => { const c = window.AbortController ? new AbortController() : null, t = c && setTimeout(() => c.abort(), ms); return fetch(url, { cache: 'no-store', ...(c && { signal: c.signal }) }).then(r => r.json()).catch(() => null).finally(() => clearTimeout(t)); };
+  const world = json('data/world.json', 20000), D = await json('data/audience.json', 40000);
+  if (!D) {
+    if (window.parent !== window) parent.postMessage({ type: 'sd-audience-none' }, '*');
+    const p = document.createElement('p'); p.className = 'lost'; p.textContent = 'The numbers could not be loaded. Please try again in a moment.'; document.querySelector('.scene .wrap').append(p); return;
+  }
+  const WORLD = await world;
   const fmt = new Intl.NumberFormat('en-GB');
   const n = v => fmt.format(Math.round(v));
   const near = v => v >= 1000 ? Math.round(v / 100) * 100 : v >= 100 ? Math.round(v / 10) * 10 : Math.round(v), about = v => '≈ ' + n(near(v));
@@ -50,7 +59,7 @@
   const reel = text => still ? text : `<span class="reel" aria-hidden="true">${[...text].map((ch, i) => /\d/.test(ch) ? `<span class="d" style="--d:${ch};--k:${i}"><em>${ch}</em><span>${STRIP}</span></span>` : `<span class="sp">${ch}</span>`).join('')}</span><span class="vh">${text}</span>`;
   // what a chart does when its card comes into view, and again when its tab is opened again
   const plays = new Map();
-  const seen = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const c = e.target; seen.unobserve(c); c.classList.add('play'); (plays.get(c) || []).forEach(f => f()); }), { threshold: .18 }) : null;
+  const seen = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting || e.intersectionRatio < .18 && e.intersectionRect.height < 160) return; const c = e.target; seen.unobserve(c); c.classList.add('play'); (plays.get(c) || []).forEach(f => f()); }), { threshold: [0, .02, .04, .08, .12, .18] }) : null;
   function onPlay(host, rest, play) {
     const c = host.closest('.card, .kpi, .sc');
     if (!c || still || !seen || c.closest('.settled')) { rest(); return; }
@@ -75,7 +84,7 @@
     const scale = opts.scale === 'max' ? Math.max(...rows.filter(r => !r.sep).map(r => r.v), 1e-9) : 100;
     const nums = rows.some(r => r.count !== undefined);
     host.innerHTML = `<ul class="list${opts.small ? ' small' : ''}${opts.cols ? ' cols' : ''}${opts.tight ? ' tight' : ''}${nums ? ' nums' : ''}${opts.rank ? ' ranked' : ''}">${rows.map((r, i) => r.sep ? '<li class="sep" aria-hidden="true"></li>' :
-      `<li class="${r.muted ? 'muted' : ''}" style="--i:${Math.min(i, 30)}">${opts.rank && !r.muted ? `<span class="rk">${i + 1}</span>` : ''}<span class="n">${esc(r.label)}</span>${opts.cols && r.v / scale < .012 ? '<span class="t none"></span>' : `<span class="t"><span class="f${r.v > 0 ? ' nz' : ''}" style="--w:${Math.max(0, Math.min(100, r.v / scale * 100)).toFixed(2)}%"></span></span>`}${nums ? `<span class="c">${r.count === undefined ? '' : (r.est ? '≈ ' : '') + n(r.count)}</span>` : ''}<span class="v">${r.text}</span></li>`).join('')}</ul>`;
+      `<li class="${r.muted ? 'muted' : ''}" style="--i:${Math.min(i, 12)}">${opts.rank && !r.muted ? `<span class="rk">${i + 1}</span>` : ''}<span class="n">${esc(r.label)}</span>${opts.cols && r.v / scale < .012 ? '<span class="t none"></span>' : `<span class="t"><span class="f${r.v > 0 ? ' nz' : ''}" style="--w:${Math.max(0, Math.min(100, r.v / scale * 100)).toFixed(2)}%"></span></span>`}${nums ? `<span class="c">${r.count === undefined ? '' : (r.est ? '≈ ' : '') + n(r.count)}</span>` : ''}<span class="v">${r.text}</span></li>`).join('')}</ul>`;
   }
 
   // daily chart: an area for the total, and optionally a second line for one component
@@ -91,7 +100,7 @@
     for (let i = 0; i <= 4; i++) { const v = ymax / 4 * i; el(s, 'line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), class: i ? 'grid' : 'base' }); el(s, 'text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end' }, short(v)); }
     let d = new Date(series[0].date + 'T00:00:00'); d.setDate(1); d.setMonth(d.getMonth() + 1);
     const every = Math.max(1, Math.ceil((t1 - t0) / 2629800000 * 36 / (W - m.l - m.r)));
-    for (let k = 0; d.getTime() <= t1; k++) { if (k % every) { d.setMonth(d.getMonth() + 1); continue; } el(s, 'text', { x: x(d.getTime()), y: H - 8, 'text-anchor': 'middle' }, MON[d.getMonth()] + (d.getMonth() === 0 && W >= 480 ? ' ' + String(d.getFullYear()).slice(2) : '')); d.setMonth(d.getMonth() + 1); }
+    for (let k = 0; d.getTime() <= t1; k++) { if (k % every) { d.setMonth(d.getMonth() + 1); continue; } el(s, 'text', { x: x(d.getTime()), y: H - 8, 'text-anchor': 'middle' }, MON[d.getMonth()] + (d.getMonth() === 0 && W >= 480 ? ' ' + d.getFullYear() : '')); d.setMonth(d.getMonth() + 1); }
     const path = key => series.map((r, i) => (i ? 'L' : 'M') + x(T(r.date)).toFixed(1) + ',' + y(r[key] || 0).toFixed(1)).join('');
     const id = 'cl' + Math.random().toString(36).slice(2, 8), cp = el(s, 'clipPath', { id }), cr = el(cp, 'rect', { x: 0, y: 0, width: W, height: H }), g = el(s, 'g', { 'clip-path': `url(#${id})` });
     el(g, 'path', { d: path(total) + `L${x(t1).toFixed(1)},${y(0).toFixed(1)}L${x(t0).toFixed(1)},${y(0).toFixed(1)}Z`, class: 'area' + (part ? ' b' : '') });
@@ -147,6 +156,7 @@
   }
 
   const V = D.video, A = D.audio;
+  const SPAN = `${dm(V.period_start)} to ${dm(A.period_end)}`;
   const vPeriod = `${dm(V.period_start)} to ${dm(V.period_end)}`, aPeriod = `${dm(A.period_start)} to ${dm(A.period_end)}`;
   const kpi = (l, v, s) => `<div class="kpi"><p class="l">${l}</p><p class="v">${reel(v)}</p><p class="s">${s}</p></div>`;
   const dayOf = iso => +iso.slice(8);
@@ -214,7 +224,7 @@
     $('#a-apps-p').innerHTML = `All platforms, all time · Spotify audience page`;
     list($('#a-apps'), P.apps.map(a => ({ label: a.name, v: a.pct, text: pc(a.pct) })));
     table($('#a-apps-card'), 'Listening apps', ['App', 'Share %'], P.apps.map(a => [a.name, a.pct]));
-    if (P.devices) { $('#a-dev-card').hidden = false; $('#a-dev-p').innerHTML = `All platforms, all time · Spotify audience page`; list($('#a-dev'), P.devices.map(a => ({ label: a.name, v: a.pct, text: pc(a.pct) }))); table($('#a-dev-card'), 'Devices', ['Device', 'Share %'], P.devices.map(a => [a.name, a.pct])); }
+    if (P.devices) { $('#a-dev-card').hidden = false; $('#a-dev-p').innerHTML = `All platforms, all time · Spotify audience page`; list($('#a-dev'), P.devices.map(a => ({ label: a.name.replace('MacOS', 'macOS'), v: a.pct, text: pc(a.pct) }))); table($('#a-dev-card'), 'Devices', ['Device', 'Share %'], P.devices.map(a => [a.name, a.pct])); }
 
     $('#a-daily-p').innerHTML = `Per day · <b>${aPeriod}</b>`;
     const split = A.daily_split.map(r => ({ date: r.date, total: r.spotify + r.other, spotify: r.spotify }));
@@ -241,7 +251,7 @@
   // ─── THE YEAR ON THE MAP ───
   // Week by week: a country lights up with its first view, its circle grows with every view, the leading countries
   // overtake each other, and the bars below are the weeks themselves. Drag them to go to any week.
-  let yearPlayed = false, yearStop = null;
+  let yearPlayed = false, yearStop = null, sought = '';
   function year(box, rows, o) {
     if (yearStop) yearStop();
     const { RP, R, vt, sumAt, names } = o, K = RP.dates.length - 1, q = s => box.querySelector(s);
@@ -265,7 +275,7 @@
     race.forEach(g => { const li = document.createElement('li'); li.innerHTML = row(`${g.name}<small>${howMany(names, g.name)}</small>`, true); ol.appendChild(li); g.li = li; g.num = li.querySelector('.c'); g.bar = li.querySelector('i');
       li.tabIndex = 0; li.setAttribute('role', 'button');
       li.addEventListener('mouseenter', () => mark(g.name)); li.addEventListener('mouseleave', () => mark(zoomed)); li.addEventListener('focus', () => mark(g.name)); li.addEventListener('blur', () => mark(zoomed));
-      li.addEventListener('click', () => open(zoomed === g.name && !only ? '' : g.name)); li.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(zoomed === g.name ? '' : g.name); } if (e.key === 'Escape') open(''); }); });
+      li.addEventListener('click', () => open(zoomed === g.name && !only ? '' : g.name)); li.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(zoomed === g.name && !only ? '' : g.name); } if (e.key === 'Escape') open(''); }); });
     ol.removeAttribute('aria-hidden'); ol.setAttribute('role', 'group'); ol.setAttribute('aria-label', 'Regions');
     rest.className = 'rest'; rest.innerHTML = REMAINING; ol.after(rest);
     // the weeks
@@ -277,7 +287,9 @@
     track.setAttribute('aria-valuemin', 0); track.setAttribute('aria-valuemax', K);
     const bars = [...track.querySelectorAll('.weeks i')], head = track.querySelector('.head'), mo = q('.mo'), su = q('.su');
     let now = -1, whole = -1, moving = false, raf = 0, sorted = -9;
-    const rank = t => { race.map(g => [g.val(t), g]).sort((a, b) => b[0] - a[0]).forEach((x, k) => x[1].li.style.setProperty('--y', k)); sorted = t; };
+    // the first time they simply stand in their places; from then on they change places before your eyes
+    const placed = f => { const first = sorted < -1; if (first) ol.classList.add('set'); f(); if (first) { void ol.offsetWidth; ol.classList.remove('set'); } };
+    const rank = t => { placed(() => race.map(g => [g.val(t), g]).sort((a, b) => b[0] - a[0]).forEach((x, k) => x[1].li.style.setProperty('--y', k))); sorted = t; };
 
     function draw(t, live) {
       now = t; const end = t >= K, w = Math.min(K, Math.floor(t));
@@ -294,7 +306,7 @@
         });
         const dt = RP.dates[w];
         track.setAttribute('aria-valuenow', w); track.setAttribute('aria-valuetext', `${dm(dt)}, ${n(sumAt[w])}`);
-        mo.textContent = `${MONTH[+dt.slice(5, 7) - 1]} ${dt.slice(0, 4)}`;
+        mo.textContent = end ? SPAN : `${MONTH[+dt.slice(5, 7) - 1]} ${dt.slice(0, 4)}`;
         whole = w; litNames(map, RP, t);
       }
       if (Math.abs(t - sorted) > .2 || end) rank(t);
@@ -308,11 +320,11 @@
       go.setAttribute('aria-label', moving ? 'Pause' : 'Play the year'); box.classList.toggle('moving', moving);
     };
     const halt = () => { moving = false; cancelAnimationFrame(raf); face(); };
-    const start = () => {
+    const start = first => {
       let t = now >= K ? 0 : now, prev = 0;
       if (t === 0) { whole = -1; draw(0); }
       moving = true; face();
-      const secs = 13;
+      const secs = first ? 6 : 13;
       const f = ts => {
         if (!moving || !box.isConnected) return;
         // the first weeks go a little slower, so the eye can find the map before it fills
@@ -332,7 +344,7 @@
     face(); yearStop = halt;
     if (still || yearPlayed || !seen || box.closest('.settled')) { draw(K); return; }
     draw(0);
-    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); yearPlayed = true; setTimeout(() => { if (box.isConnected && now === 0) start(); }, 350); } }, { threshold: .5 });
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); yearPlayed = true; setTimeout(() => { if (box.isConnected && now === 0) start(true); }, 350); } }, { threshold: .5 });
     io.observe(q('.stage'));
   }
 
@@ -378,6 +390,7 @@
         taken.push(c.main ? [a - 5, b - 2, a + w + 5, b + h + 2] : box); el(g, 'text', { 'data-n': c.name, x: (ox + tx * u).toFixed(2), y: (oy + (b + h * .79) * u).toFixed(2), 'text-anchor': an, 'font-size': (size * u).toFixed(3), 'stroke-width': (3.4 * u).toFixed(3), class: c.main ? 'main' : '' }, text); return;
       }
     } });
+    [...g.children].reverse().forEach(x => { const c = x.cloneNode(true); c.classList.add('halo'); g.prepend(c); });      // every outline lies under every letter
   }
   // a name is there only while its country is lit
   const litNames = (map, RP, t) => { const K = RP.dates.length - 1, w = Math.min(K, Math.floor(t)); map.querySelectorAll('.names text').forEach(x => { const s = RP.countries[x.dataset.n]; x.style.opacity = t >= K || (s && s[w] > 0) ? '' : 0; }); };
@@ -388,8 +401,11 @@
   // a long list, full screen, with a search
   const sheet = document.createElement('dialog'); sheet.className = 'sheet';
   sheet.innerHTML = `<div class="grab"><i></i><h2></h2><button type="button" class="x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div><input type="search" placeholder="Search" aria-label="Search the list" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="rows"></div>`;
-  document.body.appendChild(sheet);
-  const plain = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  document.body.appendChild(sheet); sheet.querySelector('h2').id = 'sheet-h'; sheet.setAttribute('aria-labelledby', 'sheet-h');
+  const plain = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[‘’]/g, "'").toLowerCase();
+  // other names a country is looked for by
+  const ALSO = { 'United States': ['us', 'usa', 'america', 'united states of america'], 'United Kingdom': ['uk', 'britain', 'great britain', 'england', 'scotland', 'wales', 'northern ireland'], 'United Arab Emirates': ['uae', 'emirates'], 'Ivory Coast': ["cote d'ivoire"], 'Turkey': ['turkiye'], 'Czechia': ['czech republic'], 'Netherlands': ['holland'], 'DR Congo': ['drc', 'democratic republic of the congo', 'democratic republic of congo', 'congo-kinshasa'], 'Myanmar': ['burma'], 'Eswatini': ['swaziland'] };
+  const finds = (name, w) => plain(name).includes(w) || !!w && (ALSO[name] || []).some(x => x.startsWith(w));
   function closeSheet(then) {
     if (!sheet.open) return;
     const end = () => { sheet.classList.remove('leave'); sheet.style.transform = ''; sheet.close(); if (then) then(); };
@@ -397,16 +413,21 @@
     sheet.classList.add('leave'); setTimeout(end, 220);
   }
   function openSheet(container, title, only) {
+    // Safari before 15.4 and Firefox before 98 do not know such windows: the list opens where it stands
+    if (!sheet.showModal) { const card = container.closest('.card') || container; card.style.setProperty('display', 'block', 'important'); [container, ...container.querySelectorAll('.trunc')].forEach(x => x.classList.add('open')); card.scrollIntoView(); return; }
     const first = container.matches('.list') ? container : container.querySelector('.list'), ul = document.createElement('ul');
     ul.className = first.className.replace(/\b(trunc|open)\b/g, '');
     const heads = first.querySelector('.heads'); if (heads) ul.appendChild(heads.cloneNode(true));
     container.querySelectorAll('li:not(.heads):not(.sep)').forEach(li => { if (only && !only(li.querySelector('.n').textContent)) return; const c = li.cloneNode(true); if (only) c.querySelector('.rk').textContent = ul.querySelectorAll('li:not(.heads)').length + 1; c.removeAttribute('id'); c.classList.remove('tail', 'hit'); ul.appendChild(c); });
     sheet.querySelector('h2').textContent = title; const f = sheet.querySelector('input'), body = sheet.querySelector('.rows'); f.value = '';
     body.replaceChildren(ul); body.insertAdjacentHTML('beforeend', '<p class="none" role="status" hidden>No match</p>');
-    f.oninput = () => { const s = plain(f.value.trim()); let hit = 0; ul.querySelectorAll('li:not(.heads)').forEach(li => { const on = plain(li.querySelector('.n').textContent).includes(s); li.hidden = !on; hit += on; }); body.querySelector('.none').hidden = hit > 0; body.scrollTop = 0; };
-    document.documentElement.classList.add('held'); sheet.showModal(); body.scrollTop = 0; sheet.querySelector('.x').focus({ preventScroll: true });
+    f.oninput = () => { const s = plain(f.value.trim()); let hit = 0; ul.querySelectorAll('li:not(.heads)').forEach(li => { const on = finds(li.querySelector('.n').textContent, s); li.hidden = !on; hit += on; }); body.querySelector('.none').hidden = hit > 0; body.scrollTop = 0; };
+    document.documentElement.classList.add('held'); sheet.showModal(); body.scrollTop = 0; sheet.querySelector('.x').focus({ preventScroll: true }); listed(true);
   }
-  sheet.addEventListener('close', () => document.documentElement.classList.remove('held'));
+  // the page round the dashboard keeps a step for the open list, so that Back closes it
+  function listed(open) { if (window.parent !== window) parent.postMessage({ type: 'sd-audience-list', open }, '*'); }
+  if (window.parent !== window) addEventListener('message', e => { if (e.source === parent && e.data && e.data.type === 'sd-audience-shut') closeSheet(); });
+  sheet.addEventListener('close', () => { document.documentElement.classList.remove('held'); listed(false); });
   sheet.addEventListener('cancel', e => { e.preventDefault(); closeSheet(); });
   sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('.x')) closeSheet(); });
   // the sheet also follows a finger down
@@ -455,7 +476,7 @@
     regs.forEach(g => C.filter(c => c.reg === g.name).sort((a, b) => b.r.total - a.r.total).slice(0, room(g.name)).forEach(c => lead.push(item({ c, name: c.r.name, reg: g.name, sure: !c.r.est, val: t => val(c, t) }, () => flyTo(c.r.id)))));
     const rest = document.createElement('div'); rest.className = 'rest'; rest.innerHTML = REMAINING; ol.after(rest);
     let group = 'World', one = null, shown = [];
-    const rank = t => { const L = (group === 'World' ? regs : lead.filter(x => x.reg === group)).map(x => [x.val(t), x]).sort((a, b) => b[0] - a[0]).map(x => x[1]); if (L.length !== shown.length || L.some(x => !shown.includes(x))) { shown.forEach(x => { x.li.classList.add('out'); x.li.tabIndex = -1; }); L.forEach((x, k) => x.li.style.setProperty('--y', k)); void ol.offsetWidth; L.forEach(x => { x.li.classList.remove('out'); x.li.tabIndex = 0; }); } shown = L; shown.forEach((x, k) => x.li.style.setProperty('--y', k)); sorted = t; };
+    const rank = t => { const first = sorted < -1; if (first) ol.classList.add('set'); const L = (group === 'World' ? regs : lead.filter(x => x.reg === group)).map(x => [x.val(t), x]).sort((a, b) => b[0] - a[0]).map(x => x[1]); if (L.length !== shown.length || L.some(x => !shown.includes(x))) { shown.forEach(x => { x.li.classList.add('out'); x.li.tabIndex = -1; }); L.forEach((x, k) => x.li.style.setProperty('--y', k)); void ol.offsetWidth; L.forEach(x => { x.li.classList.remove('out'); x.li.tabIndex = 0; }); } shown = L; shown.forEach((x, k) => x.li.style.setProperty('--y', k)); if (first) { void ol.offsetWidth; ol.classList.remove('set'); } sorted = t; };
     const choose = (g, c) => {
       group = g; one = c || null; const reg = regs.find(x => x.name === g); box.classList.toggle('one', !!one); box.classList.toggle('zoomed', !!reg); what.textContent = reg ? 'in ' + the(one ? one.r.name : g) : 'listeners and viewers';
       lands.forEach((p, nm) => p.classList.toggle('sel', !!one && nm === one.r.name)); C.forEach(x => { if (!x.g) return; x.g.classList.toggle('sel', x === one); x.g.classList.toggle('away', !!reg && x.reg !== g); });
@@ -493,7 +514,8 @@
         whole = w; litNames(map, RP, t);
       }
       const p = end ? ms.length : posAt(t), i = Math.min(ms.length - 1, Math.floor(p));
-      if (i !== month) { month = i; cols.forEach((c, k) => c.classList.toggle('on', k === i)); fills.forEach((u, k) => { if (k !== i) u.style.transform = `scaleX(${k < i ? 1 : 0})`; }); mo.textContent = `${MONTH[ms[i].m]} ${ms[i].y}`; track.setAttribute('aria-valuenow', i); }
+      if (i !== month) { month = i; cols.forEach((c, k) => c.classList.toggle('on', k === i)); fills.forEach((u, k) => { if (k !== i) u.style.transform = `scaleX(${k < i ? 1 : 0})`; }); track.setAttribute('aria-valuenow', i); }
+      mo.textContent = end ? SPAN : `${MONTH[ms[i].m]} ${ms[i].y}`;
       fills[i].style.transform = `scaleX(${(p - i).toFixed(3)})`;
       const all = end ? sumAt[K] : lerp(sumAt, t), here = one ? val(one, t) : group === 'World' ? all : regs.find(x => x.name === group).val(t);
       if (end && group !== 'World' && !(one && !one.r.est)) su.innerHTML = `<i>≈</i>${n(near(here))}`; else su.textContent = n(here);
@@ -505,10 +527,10 @@
     }
     const face = () => { go.innerHTML = moving ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 5.6v12.8L19 12z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>'; go.setAttribute('aria-label', moving ? 'Pause' : 'Play the year'); };
     const halt = () => { glide(); glide = () => {}; moving = false; cancelAnimationFrame(raf); face(); };
-    const start = () => {
+    const start = first => {
       halt(); let t = now >= K ? 0 : now, prev = 0; if (t === 0) { whole = -1; draw(0); }
       moving = true; face();
-      const f = ts => { if (!moving || !box.isConnected) return; if (prev) t += Math.min(80, ts - prev) / 1000 * K / 12 * (.55 + .7 * Math.min(1, t / (K * .4))); prev = ts; if (t >= K) { draw(K); halt(); draw(K); return; } draw(t, true); raf = requestAnimationFrame(f); };
+      const f = ts => { if (!moving || !box.isConnected) return; if (prev) t += Math.min(80, ts - prev) / 1000 * K / (first ? 6 : 12) * (.55 + .7 * Math.min(1, t / (K * .4))); prev = ts; if (t >= K) { draw(K); halt(); draw(K); return; } draw(t, true); raf = requestAnimationFrame(f); };
       raf = requestAnimationFrame(f);
     };
     const toMonth = i => { halt(); const a = now, b = i >= ms.length - 1 ? K : tAt(ms[i].b); glide = run(650, (e, p) => draw(p >= 1 ? b : a + (b - a) * e), soft); };
@@ -520,7 +542,7 @@
     face(); choose('World'); look(VIEWBOX.World.slice()); yearStop = () => { halt(); endFly(); };
     if (still || yearPlayed || !seen || box.closest('.settled')) { draw(K); return; }
     draw(0);
-    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); yearPlayed = true; setTimeout(() => { if (box.isConnected && now === 0) start(); }, 350); } }, { threshold: .5 });
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); yearPlayed = true; setTimeout(() => { if (box.isConnected && now === 0) start(true); }, 350); } }, { threshold: .5 });
     io.observe(wrap);
   }
 
@@ -608,7 +630,7 @@
     rows.forEach((r, i) => { r.id = i; });
     const scale = Math.max(...rows.flatMap(r => [r.v, r.a]).filter(x => x !== null));
     const half = Math.ceil(rows.length / 2);
-    const row = (r, i) => `<li id="t-c-${r.id}" data-pin="${r.id}" style="--i:${Math.min(i, 30)}"><span class="rk">${r.id + 1}</span><span class="n">${esc(r.name)}</span><span class="c">${r.est ? about(r.total) : n(r.total)}</span><span class="v pv">${r.v === null ? '' : pc(r.v)}</span><span class="v pa">${r.a === null ? '' : pc(r.a)}</span><span class="v pw">${r.w === null ? '' : pc(r.w)}</span></li>`;
+    const row = (r, i) => `<li id="t-c-${r.id}" data-pin="${r.id}" style="--i:${Math.min(i, 12)}"><span class="rk">${r.id + 1}</span><span class="n">${esc(r.name)}</span><span class="c">${r.est ? about(r.total) : n(r.total)}</span><span class="v pv">${r.v === null ? '' : pc(r.v)}</span><span class="v pa">${r.a === null ? '' : pc(r.a)}</span><span class="v pw">${r.w === null ? '' : pc(r.w)}</span></li>`;
     const block = body => `<ul class="list tri num"><li class="heads"><span></span><span class="pt">Total</span><span class="pv">Video</span><span class="pa">Audio</span><span class="pw">Website</span></li>${body}</ul>`;
     const groups = Object.keys(UN).concat('').map(g => ({ g: g || 'Other countries', rs: rows.filter(r => regionOf(r.name) === g) })).filter(x => x.rs.length).map(x => ({ ...x, sum: x.rs.reduce((a, r) => a + r.total, 0) })).sort((a, b) => b.sum - a.sum), sides = [[], []], tall = [0, 0];
     groups.forEach(x => { const k = tall[0] <= tall[1] ? 0 : 1; sides[k].push(x); tall[k] += x.rs.length + 2; });
@@ -619,7 +641,7 @@
     if (WORLD) {
       const R = v => v === null ? 0 : 2.4 + 13 * Math.sqrt(v / scale);
       const pins = rows.filter(r => WORLD.pins[r.name] && (r.v !== null || r.a !== null)).map(r => { const [x, y] = WORLD.pins[r.name]; const t = esc(r.name) + ' · ' + (r.est ? about(r.total) : n(r.total)) + (r.v !== null ? ' · Video ' + pc(r.v) : '') + (r.a !== null ? ' · Audio ' + pc(r.a) : '');
-        return `<g class="pin" id="t-p-${r.id}" data-row="${r.id}" tabindex="0" role="button" aria-label="${t}" transform="translate(${x} ${y})"><title>${t}</title>${r.v !== null ? `<circle class="glow" r="${(R(r.v) * 3.4).toFixed(1)}"/><circle class="pv" r="${(R(r.v) * .62).toFixed(1)}"/>` : ''}${r.a !== null ? `<circle class="halo" r="${R(r.a).toFixed(1)}"/><circle class="pa" r="${R(r.a).toFixed(1)}"/>` : ''}<circle class="core" r="1.6"/></g>`; });
+        return `<g class="pin" id="t-p-${r.id}" data-row="${r.id}" tabindex="-1" role="button" aria-label="${t}" transform="translate(${x} ${y})"><title>${t}</title>${r.v !== null ? `<circle class="glow" r="${(R(r.v) * 3.4).toFixed(1)}"/><circle class="pv" r="${(R(r.v) * .62).toFixed(1)}"/>` : ''}${r.a !== null ? `<circle class="halo" r="${R(r.a).toFixed(1)}"/><circle class="pa" r="${R(r.a).toFixed(1)}"/>` : ''}<circle class="core" r="1.6"/></g>`; });
       map = `<div class="mapwrap"><svg class="map" viewBox="0 0 ${WORLD.w} ${WORLD.h}" role="group" aria-label="World map with a pin for every country that watches or listens; a pin opens its row in the list"><defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF7" stop-opacity=".9"/><stop offset="1" stop-color="#EEF0FA" stop-opacity=".95"/></linearGradient><linearGradient id="landg" gradientUnits="userSpaceOnUse" x1="120" y1="0" x2="${WORLD.w - 60}" y2="${WORLD.h}"><stop offset="0" stop-color="#7C5AA0"/><stop offset=".5" stop-color="#9A5A93"/><stop offset="1" stop-color="#C2607A"/></linearGradient><radialGradient id="lamp"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".85"/><stop offset=".28" stop-color="#F2C14A" stop-opacity=".38"/><stop offset="1" stop-color="#EDBE3A" stop-opacity="0"/></radialGradient></defs><path class="sea" d="${WORLD.frame}" fill="url(#sea)"/><path class="grat" d="${WORLD.grat}"/><path class="land off" d="${WORLD.land}"/>${Object.entries(WORLD.lands || {}).map(([nm, d]) => `<path class="land on" data-n="${esc(nm)}" d="${d}"/>`).join('')}<g class="waves"></g>${pins.join('')}</svg></div>
       <div class="maplegend"><span><i class="dot"></i>Video</span><span><i class="ring"></i>Audio</span></div>`;
     }
@@ -627,20 +649,22 @@
     $('#t-geo').innerHTML = `${map}${PHONE() ? '' : '<div class="find"><input type="search" placeholder="Find a country" aria-label="Find a country" autocomplete="off" spellcheck="false"></div>'}<div class="twin">${PHONE() ? block(rows.slice(0, half).map(row).join('')) + block(rows.slice(half).map(row).join('')) : side(sides[0], 0) + side(sides[1], 1)}</div>${PHONE() ? '' : '<p class="none" role="status" hidden>No match</p>'}`;
     const find = $('#t-geo .find input');
     if (find) {
-      find.addEventListener('input', () => { const w = plain(find.value.trim()), twin = $('#t-geo .twin'); let any = 0; if (!twin.style.minHeight) twin.style.minHeight = Math.min(twin.offsetHeight, 680) + 'px'; $('#t-geo').querySelectorAll('.twin ul').forEach(ul => { let head = null, k = 0; const end = () => { if (head) head.hidden = !k; }; [...ul.children].forEach(li => { if (li.classList.contains('grp')) { end(); head = li; k = 0; } else if (li.dataset.pin) { const on = plain(li.querySelector('.n').textContent).includes(w); li.hidden = !on; k += on; any += on; } }); end(); ul.hidden = !ul.querySelector('li[data-pin]:not([hidden])'); }); twin.classList.toggle('found', !!w); $('#t-geo .none').hidden = any > 0; });
+      find.addEventListener('input', () => { sought = find.value; const w = plain(find.value.trim()), twin = $('#t-geo .twin'); let any = 0; if (!twin.style.minHeight) twin.style.minHeight = Math.min(twin.offsetHeight, 680) + 'px'; $('#t-geo').querySelectorAll('.twin ul').forEach(ul => { let head = null, k = 0; const end = () => { if (head) head.hidden = !k; }; [...ul.children].forEach(li => { if (li.classList.contains('grp')) { end(); head = li; k = 0; } else if (li.dataset.pin) { const on = finds(li.querySelector('.n').textContent, w); li.hidden = !on; k += on; any += on; } }); end(); ul.hidden = !ul.querySelector('li[data-pin]:not([hidden])'); }); twin.classList.toggle('found', !!w); $('#t-geo .none').hidden = any > 0; });
       find.addEventListener('keydown', e => { if (e.key === 'Escape') { find.value = ''; find.dispatchEvent(new Event('input')); } if (e.key === 'Enter') { const li = $('#t-geo li[data-pin]:not([hidden])'); if (li && find.value.trim()) li.click(); } });
+      if (sought) { find.value = sought; find.dispatchEvent(new Event('input')); }      // the page was drawn again in another width
     }
     // on a phone the strip opens on the Americas to India span, the two leading countries both in view
     fold($('#t-geo .twin'), 10);
     if (PHONE()) $('#t-geo').querySelectorAll('li[data-pin]').forEach(li => { li.setAttribute('role', 'button'); li.tabIndex = 0; });
     const mw = $('#scene .mapwrap'); if (mw && matchMedia('(max-width: 640px)').matches) mw.scrollLeft = Math.round(mw.scrollWidth * 0.215);
-    if (RP) (PHONE() && WORLD ? yearPhone : year)($('#scene .year'), rows, { R: v => 2.4 + 13 * Math.sqrt(v / scale), vt, sumAt, RP, names: reachedNames });
+    if (RP && WORLD) (PHONE() ? yearPhone : year)($('#scene .year'), rows, { R: v => 2.4 + 13 * Math.sqrt(v / scale), vt, sumAt, RP, names: reachedNames });
+    else if ($('#scene .su')) { $('#scene .mo').textContent = SPAN; $('#scene .su').textContent = sumAt ? n(sumAt[lastK]) : ''; }      // without the map the number still stands there
     const card = $('#t-geo-card');
     if (!card.dataset.wired) {
       card.dataset.wired = '1';
-      const go = id => { const li = document.getElementById('t-c-' + id); if (!li) return; const tr = li.closest('.trunc'); if (tr && !tr.classList.contains('open')) { tr.classList.add('open'); const mb = tr.nextElementSibling; if (mb && mb.classList.contains('more')) { mb.setAttribute('aria-expanded', 'true'); mb.setAttribute('aria-label', 'Show fewer rows'); } } card.querySelectorAll('li.hit').forEach(x => x.classList.remove('hit')); li.classList.add('hit'); if (EMBEDDED) { const r = li.getBoundingClientRect(); parent.postMessage({ type: 'sd-audience-scroll', top: r.top + scrollY, height: r.height }, '*'); } else scrollPage(Math.max(0, li.getBoundingClientRect().top + scrollY - Math.max(0, (innerHeight - li.getBoundingClientRect().height) / 2))); clearTimeout(li._t); li._t = setTimeout(() => li.classList.remove('hit'), 2800); };
+      const go = id => { const li = document.getElementById('t-c-' + id), box = card.querySelector('.find input'); if (!li) return; if (li.hidden && box) { box.value = ''; box.dispatchEvent(new Event('input')); } const tr = li.closest('.trunc'); if (tr && !tr.classList.contains('open')) { tr.classList.add('open'); const mb = tr.nextElementSibling; if (mb && mb.classList.contains('more')) { mb.setAttribute('aria-expanded', 'true'); mb.setAttribute('aria-label', 'Show fewer rows'); } } card.querySelectorAll('li.hit').forEach(x => x.classList.remove('hit')); li.classList.add('hit'); [...li.children].forEach(x => { x.style.animation = 'none'; }); if (EMBEDDED) { const r = li.getBoundingClientRect(); parent.postMessage({ type: 'sd-audience-scroll', top: r.top + scrollY, height: r.height }, '*'); } else scrollPage(Math.max(0, li.getBoundingClientRect().top + scrollY - Math.max(0, (innerHeight - li.getBoundingClientRect().height) / 2))); clearTimeout(li._t); li._t = setTimeout(() => li.classList.remove('hit'), 2800); };
       const both = (t, f) => [card, $('#scene')].forEach(h => h.addEventListener(t, f));
-      both('click', e => { const p = e.target.closest('.pin'); if (p && !PHONE()) go(p.dataset.row); });
+      both('click', e => { if (PHONE()) return; const p = e.target.closest('.pin'), l = p ? null : e.target.closest('.land.on'), r = l && rows.find(r => r.name === l.dataset.n); if (p) go(p.dataset.row); else if (r) go(r.id); });      // the light or its country
       both('keydown', e => { const p = e.target.closest('.pin'); if (p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(p.dataset.row); } });
       const pinOf = e => { const li = e.target.closest('li[data-pin]'); return li ? document.getElementById('t-p-' + li.dataset.pin) : null; };
       card.addEventListener('mouseover', e => { const g = pinOf(e); if (g) g.classList.add('on'); });
@@ -649,7 +673,7 @@
     table($('#t-geo-card'), 'Countries by platform', ['Country', 'Total', 'Video views', 'Audio plays and downloads', 'Google Search impressions', 'Video share of views %', 'Audio share of plays and downloads %'], rows.map(r => [r.name, r.total, r.vc, r.ac, r.wc, r.v === null ? '' : r.v.toFixed(2), r.a === null ? '' : r.a.toFixed(2)]));
   }
 
-  $('#brand-sub').innerHTML = `<span class="lg">The Sector Debrief · </span><span class="cap">updated ${dm(D.sources[0].exported_at).replace(/ (\w{3}) /, (m, x) => ' ' + MONTH[MON.indexOf(x)] + ' ')}</span><span class="lg"> · updated quarterly</span>`;
+  $('#brand-sub').innerHTML = `<span class="cap">updated ${dm(D.sources[0].exported_at).replace(/ (\w{3}) /, (m, x) => ' ' + MONTH[MON.indexOf(x)] + ' ')}</span><span class="lg"> · every quarter</span>`;
 
   // one mark under the tabs, and it slides
   const ink = document.createElement('i'); ink.className = 'ink'; $('.tabs').appendChild(ink);
@@ -669,8 +693,16 @@
     if (!rendered[view]) { RENDER[view](); rendered[view] = true; } else document.querySelectorAll(`#${view} .card.play, #${view} .kpi.play, .sc[data-view="${view}"].play`).forEach(c => (plays.get(c) || []).forEach(f => f()));
     if (seen) document.querySelectorAll(`#${view} .card:not(.play), #${view} .kpi:not(.play), .sc[data-view="${view}"]:not(.play)`).forEach(c => seen.observe(c));
     if (location.hash !== '#' + view) history.replaceState(null, '', '#' + view);
+    if (window.parent !== window) parent.postMessage({ type: 'sd-audience-view', view }, '*');
   }
-  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { if (PHONE()) window.scrollTo({ top: 0, behavior: 'instant' }); show(t.dataset.view); }));
+  // the old view goes softly before the new one comes
+  let turn = 0;
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+    const next = () => { if (PHONE()) window.scrollTo({ top: 0, behavior: 'instant' }); show(t.dataset.view); }; clearTimeout(turn);
+    if (still || t.dataset.view === document.body.dataset.view || !document.body.animate) return next();
+    const gone = [...document.querySelectorAll('.panel.active, .sc.active')].map(x => x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, fill: 'forwards' }));
+    turn = setTimeout(() => { next(); gone.forEach(a => a.cancel()); }, 130);
+  }));
   $('.tabs').addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; const tabs = [...document.querySelectorAll('.tab:not([hidden])')]; const i = tabs.findIndex(t => t.getAttribute('aria-selected') === 'true'); const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length].dataset.view; show(next); document.querySelector(`.tab[data-view="${next}"]`).focus(); e.preventDefault(); });
   addEventListener('hashchange', () => show(viewOf(location.hash)));
   let rt, lastW = innerWidth; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth === lastW) return; lastW = innerWidth; for (const v in rendered) { const p = document.getElementById(v); p.classList.add('settled'); if (p.classList.contains('active')) RENDER[v](); else rendered[v] = false; } }, 150); });
@@ -689,7 +721,7 @@
     // the host may ask where a part of the page sits: an embedded frame replies with the position, a standalone frame scrolls itself
     onWhere = e => {
       if (!e.data || e.data.type !== 'sd-audience-where') return;
-      if (e.origin !== 'https://thesectordebrief.com' && !e.origin.startsWith('http://localhost')) return;
+      if (e.origin !== 'https://thesectordebrief.com' && !/^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(e.origin)) return;
       const target = { map: '#scene' }[e.data.what]; if (!target || userNav) return;
       if (!document.getElementById('all').classList.contains('active')) show('all');
       const el = document.querySelector(target); if (!el) return;

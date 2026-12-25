@@ -34,7 +34,7 @@
 
 html {
   background: var(--paper);
-  color-scheme: light;
+  color-scheme: only light;
 }
 
 body {
@@ -985,7 +985,8 @@ body {
 .list.tri.tot .tc .f { background: var(--plum); }
 .list.tri.tot .tc .c { width: 92px; text-align: right; font-weight: 500; color: var(--ink); white-space: nowrap; }
 .list.tri.tot .v { text-align: right; color: var(--ink); font-weight: 400; }
-.list.tri li.hit { background: var(--hover); box-shadow: inset 3px 0 0 var(--plum); transition: background-color .3s ease, box-shadow .3s ease; }
+.list.tri li.hit { position: relative; background: var(--hover); box-shadow: -7px 0 0 var(--hover); transition: background-color .3s ease; }
+.list.tri li.hit::before { content: ""; position: absolute; left: -10px; top: 0; bottom: 0; width: 3px; background: var(--plum); }
 .map .sea { stroke: rgba(26, 22, 20, .10); stroke-width: .8; }
 .map .grat { fill: none; stroke: #1A1614; stroke-opacity: .075; stroke-width: .6; }
 .map .land { fill: #E6DDC8; stroke: rgba(255, 253, 247, .9); }
@@ -1197,7 +1198,7 @@ html.embedded, html.embedded body { overflow: hidden; }
   .list.tri.num li.heads span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
   .list.tri.num li.heads .pv::before { background: var(--cobalt); }
   .list.tri.num li.heads .pa::before { background: var(--crimson); }
-  .list.tri.num li.hit { background: var(--hover); box-shadow: inset 3px 0 0 var(--plum); border-radius: 4px; }
+  .list.tri.num li.hit { background: var(--hover); box-shadow: -7px 0 0 var(--hover); border-radius: 0; }
   .twin > ul + ul { margin-top: 0; }
   .twin > ul:first-child li:last-child { border-bottom: 1px solid var(--line); }
   /* the platform tabs live in a bottom bar, in reach of the thumb */

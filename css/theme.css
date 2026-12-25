@@ -1,0 +1,205 @@
+/* theme.css: the look of the whole website, laid over the dashboard. The painted plum wall, the large yellow letters, plain paper and flat colours. The numbers and what they do stay as they are.
+   It comes last. In the website's frame the height of the window is not known here, so sizes follow the width only. */
+@font-face { font-family: "SD Serif"; src: url(../assets/fonts/fraunces.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "SD Sans"; src: url(../assets/fonts/inter-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "SD Sans"; src: url(../assets/fonts/inter-Medium.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "SD Sans"; src: url(../assets/fonts/inter-SemiBold.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+:root {
+  --night: #1B0C24; --night-2: #24112E; --plum: #5B3A63; --plum-deep: #5B3A63; --name: #FFE512; --yellow: #F2D41B; --gold: #F2D41B; --gold-2: #FFE512; --cream: #FBF5E6; --soft: #5A4660;
+  --paper: #F3ECDA; --card: #F3ECDA; --ink: #1B0C24; --ink-soft: #2F1C3A; --ink-mute: #5A4660; --ink-faint: #6B5871; --track: rgba(91, 58, 99, .15); --chart-grid: rgba(91, 58, 99, .16); --hover: rgba(91, 58, 99, .08);
+  --cobalt: #1D4A7E; --crimson: #B92822; --forest: #2A4530;
+  --display: "SD Serif", Georgia, serif; --text: "SD Sans", system-ui, sans-serif; --g: clamp(20px, 5.4vw, 120px); --hair: 1px solid rgba(91, 58, 99, .17);
+}
+body, body[data-view] { background: var(--paper); }
+body { color: var(--ink); }
+.wrap { max-width: none; padding: 0 var(--g); }
+
+/* the large letters */
+.brand h1, .say .su, .say .big, .say .also b, .card h2, #all .summary > .kpi:not(.hero) .v, .split .bar b, .ages .tower b, .donut-v, #t-geo li.grp .n, #t-geo li.un b, .scene .reach b, .ph .clock .su, dialog h2 { font-family: var(--display); font-variation-settings: "SOFT" 60, "WONK" 0, "opsz" 144; }
+
+/* the wall, as at the head of every page; it is dark where the map lies */
+.scene { background: radial-gradient(ellipse 46% 56% at 71% 52%, rgba(27, 12, 36, .9) 0, rgba(27, 12, 36, .74) 56%, rgba(27, 12, 36, 0) 100%), linear-gradient(180deg, rgba(27, 12, 36, .4) 0, rgba(27, 12, 36, 0) 120px), linear-gradient(90deg, rgba(27, 12, 36, .44), rgba(27, 12, 36, .3)), url(../assets/paint/plum.jpg) center / cover, var(--plum); color: var(--cream); }
+.top { padding-top: 26px; }
+.brand h1 { color: var(--cream); font-weight: 820; font-size: clamp(34px, 3vw, 62px); line-height: .95; letter-spacing: -.045em; }
+.brand p, .brand p .cap { color: rgba(251, 245, 230, .8); font-size: clamp(15px, 1.06vw, 19px); }
+.brand p .cap { display: inline-block; }
+.brand p .cap::first-letter { text-transform: uppercase; }
+
+.say .su, .say .big, .ph .clock .su { color: var(--name); font-weight: 820; letter-spacing: -.05em; }
+.say .mo, .say .per { color: var(--cream); font-weight: 500; font-size: clamp(17px, 1.2vw, 22px); }
+.say .what { color: var(--cream); font-size: clamp(19px, 1.4vw, 26px); }
+.say .also { border-top: 0; padding-top: 0; }
+.say .also b { color: var(--cream); font-weight: 760; letter-spacing: -.035em; }
+.say .also span { color: rgba(251, 245, 230, .82); }
+
+/* map, regions and weeks */
+.scene .map .land.off { fill: #42294D; stroke: #1E0F27; }
+.scene .map .land.on { stroke: #1E0F27; }
+.scene .map .sea { stroke: none; }
+.scene .race .n { color: var(--cream); }
+.scene .race .c { color: var(--cream); font-weight: 600; }
+.scene .race small, .scene .rest, .scene .rest small, .scene .months span, .scene .maplegend { color: rgba(251, 245, 230, .76); }
+.scene .race .b { height: 4px; background: rgba(251, 245, 230, .16); }
+.scene .race .b i { background: var(--yellow); }
+.scene .weeks i { background: rgba(251, 245, 230, .24); }
+.scene .weeks i.past { background: var(--yellow); }
+.scene .time .go { background: var(--name); color: var(--night); }
+.scene .time .go:hover { background: var(--cream); }
+.scene .chart { --card: #24112E; --ink: #FBF5E6; --ink-mute: rgba(251, 245, 230, .8); }
+.scene .chart .line { stroke-width: 2.6; }
+.scene .chart text { fill: rgba(251, 245, 230, .76); }
+.scene .chart .area { fill-opacity: .2; }
+.sc[data-view="video"] { --lit: #7FB0EE; }
+.sc[data-view="audio"] { --lit: #FF8A6B; }
+.sc[data-view="website"] { --lit: #8FD29B; }
+
+/* below: plain paper. No strokes between the parts, no lines above the titles */
+.ground .edge, .ground .end, .sweep { display: none !important; }
+/* the colour comes from here, the picture gives only the grain: a browser that darkens pages by itself then darkens the paper together with the letters */
+#all, #video, #audio, #website { background: url(../assets/paint/paper.webp) 50% 0 / max(100%, 1200px) auto repeat-y #F9F1DF; background-blend-mode: multiply; }
+.panel { padding-bottom: clamp(76px, 7vw, 150px); }
+.card, #t-geo-card { border-top: 0; padding-top: 0; }
+.card h2 { color: var(--ink); font-weight: 800; font-size: clamp(34px, 3.3vw, 68px); line-height: 1; letter-spacing: -.042em; word-spacing: .06em; text-wrap: balance; }
+.card .p { font-size: 16px; }
+.list li, .list .n, .list .c, .list .v { font-size: clamp(15.5px, 1.1vw, 19px); }
+.list .c { font-weight: 600; }
+.list.tri.num li, .list.cols li, .list.leg li { border-bottom: var(--hair); }
+.list li.heads { font-size: 14.5px; }
+
+/* the four numbers stand on yellow */
+#all .summary { position: relative; z-index: 0; }
+#all .summary::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(var(--g) * -1); right: calc(var(--g) * -1); background: var(--yellow); }
+#all .summary > .kpi { border-left: 0; }
+#all .summary > .kpi:not(.hero) .v { color: var(--ink); font-weight: 820; letter-spacing: -.05em; line-height: .95; }
+#all .kpi .l { color: var(--ink); font-weight: 600; }
+#all .summary > .kpi:not(.hero) .s { color: #3A2742; text-wrap: balance; }
+
+.split .who { font-weight: 500; }
+.split .bar i { border-radius: 3px; }
+.split .bar b { font-weight: 800; letter-spacing: -.035em; }
+.split .bar em { font-size: 15px; }
+.split .m { color: var(--cream); }
+.split .pv .m { background: var(--cobalt); }
+.split .pv .f { background: #A8BFDB; }
+.split .pa .m { background: var(--crimson); }
+.split .pa .f { background: #EFB3A2; }
+.split .bar i.x { background: #D3C6B4; }
+.donut-v { font-weight: 820; letter-spacing: -.05em; }
+.ages .tower i { background: var(--plum); border-radius: 3px 3px 0 0; }
+.ages .peak .tower i { background: var(--yellow); }
+.ages .tower b { font-weight: 800; letter-spacing: -.04em; }
+.ages .band { border-top: 2px solid var(--ink); font-weight: 600; }
+.ages small { font-size: 14.5px; }
+
+.find input { border: 0; border-bottom: 1.5px solid var(--ink); border-radius: 0; background: none; padding: 0 2px; font-size: 17px; }
+.find input:focus { outline: 0; border-bottom-width: 3px; }
+#t-geo .list.tri.num li.grp { border-bottom: 2px solid var(--ink); }
+#t-geo li.grp .n { font-weight: 760; font-size: clamp(20px, 1.4vw, 30px); letter-spacing: -.034em; }
+#t-geo li.un span::before { display: none; }
+#t-geo li.un b { color: var(--ink); font-weight: 640; }
+.more { border-radius: 3px; background: var(--night); color: var(--cream); font-weight: 600; }
+
+@media (min-width: 641px) {
+  /* in the website the bar lies over the wall */
+  .embedded .top { padding-top: 82px; }
+  .scene .wrap, .embedded .scene .wrap { padding-bottom: 34px; }
+  /* the tab that is open has the bar's own stroke under it */
+  .tab { color: rgba(251, 245, 230, .86); font-size: clamp(15.5px, 1.1vw, 19px); }
+  .tab:hover, .tab[aria-selected="true"], .tab[aria-selected="true"]:hover { background: none; color: var(--cream); }
+  .tab:hover { color: var(--name); }
+  .tabs { margin-right: -18px; }
+  .tabs .ink { height: 14px !important; bottom: -3px; border-radius: 0; background: url(../assets/paint/run-gold.webp) center / 100% 100% no-repeat !important; transform: none; }
+  .tab:focus-visible { outline: 3px solid var(--cream); outline-offset: -3px; }
+}
+@media (min-width: 1181px) {
+  .open { grid-template-columns: minmax(0, 37fr) minmax(0, 63fr); gap: 1.6vw; }
+  .say { position: relative; z-index: 1; }
+  .say .su, .say .big { font-size: clamp(112px, 10.7vw, 250px); line-height: .8; margin: 10px 0 0 -.03em; pointer-events: none; }
+  .brand > div { display: flex; align-items: baseline; gap: 22px; }
+  .brand p { margin: 0; }
+  .scene .wrap { padding-top: 124px; }
+  .embedded .scene .wrap { padding-top: clamp(156px, 11.6vw, 236px); }
+  .say .what { margin-top: 26px; }
+  .scene .race { max-width: 34vw; height: calc(var(--n) * var(--row)); margin-top: 16px; --row: clamp(33px, 2.4vw, 52px); }
+  .scene .race li { height: var(--row); transform: translateY(calc(var(--y, 0) * var(--row))); }
+  .scene .rest { max-width: 34vw; margin-top: 10px; }
+  .scene .time { margin-top: 14px; }
+  .scene .mapwrap { margin-right: calc(var(--g) * -.55); }
+  .scene .map { max-height: none; }
+  #all .summary { grid-template-columns: .8fr 1.15fr .95fr 1fr; padding: clamp(40px, 3.6vw, 76px) 0 clamp(42px, 3.8vw, 80px); margin-bottom: clamp(74px, 6.4vw, 130px); }
+  #all .summary > .kpi:not(.hero) .v { font-size: clamp(66px, 6vw, 132px); }
+  #all .kpi .l { font-size: clamp(16px, 1.18vw, 23px); letter-spacing: -.012em; white-space: nowrap; }
+  .grid { gap: clamp(84px, 7.4vw, 160px) clamp(56px, 5.4vw, 120px); }
+}
+
+/* a low window: the number, the map and the weeks of the year stand on it together */
+@media (min-width: 1181px) {
+  .low.embedded .scene .wrap { padding-top: 151px; }
+  .low .say .su, .low .say .big { font-size: clamp(104px, 8.6vw, 200px); }
+  .low .say .what { margin-top: 20px; }
+  .low .scene .race { margin-top: 10px; --row: clamp(26px, calc((var(--wh) - 428px - (100vw - 1280px) * .09) / 7), clamp(33px, 2.4vw, 52px)); }
+  .low .scene .rest { grid-template-columns: auto minmax(0, 1fr) auto; margin-top: 6px; }
+  .low .scene .rest small { grid-column: 2; grid-row: 1; align-self: end; }
+  .low .scene .time { margin-top: 6px; }
+}
+
+/* rows of numbers: nothing touches its neighbour */
+@media (min-width: 1181px) {
+  #video .c12 .list.nums.cols li { grid-template-columns: minmax(0, 10.4em) minmax(0, 1fr) 5em 3.4em; gap: 10px; }
+  #video, #audio, #website { padding-top: clamp(150px, 12.6vw, 270px); }
+  .ground .sign { top: clamp(52px, 4.4vw, 96px); right: var(--g); width: clamp(170px, 12.4vw, 270px); height: clamp(146px, 10.6vw, 231px); }
+  #audio .ground .sign { width: clamp(306px, 22vw, 486px); }
+}
+
+@media (min-width: 641px) and (max-width: 1180px) {
+  .embedded .scene .wrap { padding-top: 252px; }
+  .top .tabs { margin-left: -18px; }
+  .say .su, .say .big { font-size: clamp(84px, 9vw, 108px); line-height: .84; margin-top: 10px; }
+  .say .what { margin-top: 26px; }
+  #all .summary { padding: 46px 0 50px; margin-bottom: 78px; }
+  #video, #audio, #website { padding-top: 176px; }
+  .ground .sign { top: 58px; right: var(--g); width: 168px; height: 144px; }
+  #audio .ground .sign { width: 300px; }
+}
+@media (min-width: 641px) and (max-width: 980px) { .embedded .scene .wrap { padding-top: 262px; } .say .su, .say .big { font-size: clamp(110px, 17vw, 166px); } #all .summary > .kpi:nth-child(4) { padding-left: 0; } #all .summary > .kpi:not(.hero) .v { font-size: 64px; } }
+
+@media (max-width: 640px) {
+  .top, .embedded .top { padding-top: 0; }
+  .brand { padding-top: 18px; }
+  .brand h1 { font-size: 31px; }
+  .brand p { margin-top: 8px; }
+  .scene .wrap { padding-top: 90px; }
+  .scene .ph .mapwrap { margin-top: 0; }
+  .track.m13 { margin-top: 6px; }
+  .scene { background: linear-gradient(180deg, rgba(27, 12, 36, .5) 0, rgba(27, 12, 36, .34) 160px, rgba(27, 12, 36, .62) 440px), url(../assets/paint/plum.jpg) 42% 0 / cover no-repeat, var(--plum); }
+  .ph .clock .mo { color: var(--cream); font-weight: 500; }
+  .ph .clock .su { line-height: .92; margin-top: 5px; font-size: clamp(60px, 19.6vw, 86px); }
+  .scene .reach b { color: var(--name); font-weight: 820; font-size: 54px; letter-spacing: -.05em; }
+  .m13 .mcol u { background: var(--yellow); }
+  .sp .also { border-top: 0; padding-top: 4px; }
+  .sp .also b { font-family: var(--display); font-variation-settings: "SOFT" 60, "WONK" 0, "opsz" 144; font-size: 36px; font-weight: 760; letter-spacing: -.035em; }
+  .card h2 { font-size: clamp(33px, 9vw, 44px); }
+  .ages .band { border-top: 0; }
+  .ages > div { border-bottom: var(--hair); }
+  .ground .sign { top: 48px; }
+  /* the tabs at the foot of the screen wear the colour of the bar at its top */
+  .tabs { background: var(--night-2); border-top: 0; }
+  .tab, .tab:hover { color: rgba(251, 245, 230, .8); }
+  .tab[aria-selected="true"], .tab[aria-selected="true"]:hover { color: var(--name); font-weight: 600; }
+  .tabs .ink { background: var(--name) !important; }
+  .tab[data-view="all"] svg circle:nth-child(1) { fill: #E0644F; }
+  .tab[data-view="all"] svg circle:nth-child(2) { fill: #6D97DD; }
+  .tab[data-view="all"] svg circle:nth-child(3) { fill: #7FAE8A; }
+  dialog { background: var(--paper); }
+}
+
+/* every name in full, at every width */
+@media (min-width: 641px) { #v-age .list.nums li, #v-dev .list.nums li { grid-template-columns: clamp(116px, 8.6vw, 150px) minmax(40px, 1fr) 82px 58px; } }
+.scene .race small, .scene .rest small { font-size: 14px; }
+@media (min-width: 1181px) { .scene .race small { margin-left: 8px; } .scene .race li { gap: 6px 8px; } }
+@media (min-width: 1181px) and (max-width: 1260px) { .scene .race .n, .scene .race .c { font-size: 14px; } .scene .race small { margin-left: 6px; } }
+@media (min-width: 641px) and (max-width: 1100px) { .ages small, .ages small + small { display: block; padding-left: 15px; line-height: 1.35; margin-top: 8px; } .ages small u { display: flex; margin-left: -15px; } }
+@media (min-width: 641px) and (max-width: 800px) { .ages { gap: 14px; } .ages .tower b { font-size: 19px; } }
+/* a light of the map that is only a ring is pressed in its middle too */
+.scene .map .pin circle.pa { pointer-events: all; }
+.scene .lost { padding: 18px 0 30px; color: #FBF5E6; font: 400 18px/1.5 var(--text); }

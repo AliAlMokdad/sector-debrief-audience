@@ -17,7 +17,7 @@ html.held { overflow: hidden; }
 .scene .ph .clock { position: relative; top: 0; right: 0; display: block; margin: 0; padding-right: 72px; }
 .ph .clock .mo { display: block; color: var(--gold); font: 500 17px/1.3 var(--text); }
 .ph .clock .su { display: block; min-width: 0; margin: 2px 0 0 -3px; color: #FFFDF6; font: 600 clamp(62px, 20.5vw, 88px)/1 var(--display); font-variation-settings: 'opsz' 144; font-variant-numeric: lining-nums proportional-nums; letter-spacing: -.045em; text-align: left; white-space: nowrap; }
-.ph .clock .what { display: block; margin: 4px -72px 0 0; color: rgba(251, 244, 228, .86); font: 400 17px/1.35 var(--text); }
+.ph .clock .what { display: block; margin: 10px -72px 0 0; color: rgba(251, 244, 228, .86); font: 400 17px/1.35 var(--text); }
 .ph .go { position: absolute; right: 0; top: 24px; display: grid; place-items: center; width: 60px; height: 60px; padding: 0; border: 0; border-radius: 50%; background: var(--gold); color: var(--night); cursor: pointer; transition: transform .25s var(--out); -webkit-tap-highlight-color: transparent; }
 .ph .go:active { transform: scale(.93); }
 .ph .go svg { width: 27px; height: 27px; }
@@ -73,7 +73,7 @@ html.held { overflow: hidden; }
 .sp .say { position: relative; }
 .sp .say .per { padding-right: 84px; font-size: 17px; }
 .sp .say .big { margin: 2px 0 0 -3px; font-size: clamp(62px, 20.5vw, 88px); }
-.sp .say .what { margin-top: 4px; font-size: 17px; }
+.sp .say .what { margin-top: 10px; font-size: 17px; }
 .sp .back { position: absolute; right: 0; top: -11px; min-width: 74px; min-height: 44px; padding: 0 17px; border: 0; border-radius: 22px; background: #FBF4E4; color: var(--night); font: 600 15.5px/1 var(--text); opacity: 0; visibility: hidden; transition: opacity .2s ease; cursor: pointer; }
 .sp.sel .back { opacity: 1; visibility: visible; }
 .mb { display: flex; gap: clamp(3px, calc(40px / var(--c)), 10px); height: 262px; margin-top: 18px; padding-top: 30px; touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -171,6 +171,8 @@ html.held { overflow: hidden; }
 .sheet.leave { transform: translateY(100%) !important; }
 @keyframes up { from { transform: translateY(100%); } }
 
+/* a small phone: the letters under the months stay clear of the tabs */
+@media (max-height: 616px) { .scene .ph .mapwrap { min-height: 206px; margin-top: 4px; } }
 @media (max-width: 374px) { .ph .clock { padding-right: 60px; } .ph .go { width: 52px; height: 52px; } .wrap { padding: 0 16px; } .mcol em { font-size: 12.5px; } .track.m13 { gap: 3px; } }
 @media (prefers-reduced-motion: reduce) { .sheet, .home, .ph .row, .ph .race, .mb i { transition: none !important; } }
 @media (max-width: 380px) { .scene .ph:not(.zoomed) .race { height: calc(var(--n) * 84px); } .ph:not(.zoomed) .row { height: 84px; transform: translateY(calc(var(--y, 0) * 84px)); } }

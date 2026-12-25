@@ -12,7 +12,7 @@ from collections import OrderedDict, defaultdict
 
 import openpyxl
 
-DATA = r"C:\Users\Ali Al Mokdad\OneDrive\Desktop\Data"
+DATA = os.environ.get("SD_DATA") or os.path.join(os.path.expanduser("~"), "OneDrive", "Desktop", "Data")
 V = os.path.join(DATA, "video")
 A = os.path.join(DATA, "Audio")
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "audience.json")

@@ -82,6 +82,7 @@ main { overflow-x: clip; }
 .race { position: relative; margin: 0; padding: 0; list-style: none; height: calc(var(--n) * 47px); overflow: hidden; }
 .race li { position: absolute; left: 0; right: 0; top: 0; height: 47px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 7px 12px; transform: translateY(calc(var(--y, 0) * 47px)); transition: transform .55s var(--swift), opacity .35s ease; }
 .race li.out { opacity: 0; }
+.race.set li, .race.set .row { transition: none !important; }
 .race .n { color: var(--ink); font: 500 15px/1.1 var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .race .c { color: var(--ink); font: 600 15px/1.1 var(--text); font-variant-numeric: tabular-nums; }
 .race .b { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
