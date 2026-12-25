@@ -54,9 +54,6 @@
     const f = t => { if (off) return; if (!t0) t0 = t; const p = Math.min(1, (t - t0) / ms); step(curve(p), p); if (p < 1) id = requestAnimationFrame(f); };
     step(0, 0); id = requestAnimationFrame(f); return () => { off = true; cancelAnimationFrame(id); };
   }
-  // a number on reels: every digit rolls to its place
-  const STRIP = '01234567890123456789'.split('').map(x => `<b>${x}</b>`).join('');
-  const reel = text => still ? text : `<span class="reel" aria-hidden="true">${[...text].map((ch, i) => /\d/.test(ch) ? `<span class="d" style="--d:${ch};--k:${i}"><em>${ch}</em><span>${STRIP}</span></span>` : `<span class="sp">${ch}</span>`).join('')}</span><span class="vh">${text}</span>`;
   // what a chart does when its card comes into view, and again when its tab is opened again
   const plays = new Map();
   const seen = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting || e.intersectionRatio < .18 && e.intersectionRect.height < 160) return; const c = e.target; seen.unobserve(c); c.classList.add('play'); (plays.get(c) || []).forEach(f => f()); }), { threshold: [0, .02, .04, .08, .12, .18] }) : null;
@@ -158,7 +155,7 @@
   const V = D.video, A = D.audio;
   const SPAN = `${dm(V.period_start)} to ${dm(A.period_end)}`;
   const vPeriod = `${dm(V.period_start)} to ${dm(V.period_end)}`, aPeriod = `${dm(A.period_start)} to ${dm(A.period_end)}`;
-  const kpi = (l, v, s) => `<div class="kpi"><p class="l">${l}</p><p class="v">${reel(v)}</p><p class="s">${s}</p></div>`;
+  const kpi = (l, v, s) => `<div class="kpi"><p class="l">${l}</p><p class="v">${v}</p><p class="s">${s}</p></div>`;
   const dayOf = iso => +iso.slice(8);
   const byMonth = days => { const m = new Map(); days.forEach(d => { const k = d.date.slice(0, 7), r = m.get(k) || { month: k, count: 0, part: 0 }; r.count += d.spotify + d.other; r.part += d.spotify; m.set(k, r); }); return [...m.values()]; };
   const monthNote = (r, start, end) => r.month === start.slice(0, 7) && dayOf(start) > 1 ? `from ${dayOf(start)} ${MON[+start.slice(5, 7) - 1]}` : r.month === end.slice(0, 7) ? `to ${dayOf(end)} ${MON[+end.slice(5, 7) - 1]}` : '';
@@ -166,7 +163,7 @@
   function scene(view, v, what, per, also, series, o) {
     if (PHONE()) { scenePhone(view, v, what, per, also, o); return; }
     const box = $(`.sc[data-view="${view}"]`);
-    box.innerHTML = `<div class="open"><div class="say"><span class="per">${per}</span><span class="big">${reel(v)}</span><span class="what">${what}</span>${also.length ? `<div class="also">${also.map(a => `<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join('')}</div>` : ''}</div><div class="line-host"></div></div>`;
+    box.innerHTML = `<div class="open"><div class="say"><span class="per">${per}</span><span class="big">${v}</span><span class="what">${what}</span>${also.length ? `<div class="also">${also.map(a => `<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join('')}</div>` : ''}</div><div class="line-host"></div></div>`;
     const keys = o.part ? [o.total, o.part] : ['count'], seven = series.map((r, i) => { const w = { date: r.date }; keys.forEach(k => { w[k] = 0; for (let j = Math.max(0, i - 6); j <= i; j++) w[k] += series[j][k] || 0; }); return w; });
     daily(box.querySelector('.line-host'), seven, { ...o, label: o.label.replace('per day', 'in seven days'), week: true, h: 440 });
   }
@@ -203,7 +200,7 @@
     columns($('#v-month'), V.monthly, { label: 'Views per month', h: 269, note: r => monthNote(r, V.period_start, V.period_end) });
     table($('#v-month-card'), 'Views by month', ['Month', 'Views'], V.monthly.map(r => [r.month, r.count]));
 
-    $('#v-sub-p').innerHTML = `<b>${vPeriod}</b>`;
+    $('#v-sub-p').innerHTML = `<b>${dm(V.subscriber_series[0].date)} to ${dm(V.subscriber_series[V.subscriber_series.length - 1].date)}</b>`;
     daily($('#v-sub'), V.subscriber_series.map(r => ({ date: r.date, count: r.subscribers })), { label: 'Subscribers over time', h: 216 });
     table($('#v-sub-card'), 'Subscribers by day', ['Date', 'Subscribers'], V.subscriber_series.map(r => [r.date, r.subscribers]));
   }
@@ -251,7 +248,7 @@
   // ─── THE YEAR ON THE MAP ───
   // Week by week: a country lights up with its first view, its circle grows with every view, the leading countries
   // overtake each other, and the bars below are the weeks themselves. Drag them to go to any week.
-  let yearPlayed = false, yearStop = null, sought = '';
+  let yearStop = null, sought = '';
   function year(box, rows, o) {
     if (yearStop) yearStop();
     const { RP, R, vt, sumAt, names } = o, K = RP.dates.length - 1, q = s => box.querySelector(s);
@@ -320,11 +317,11 @@
       go.setAttribute('aria-label', moving ? 'Pause' : 'Play the year'); box.classList.toggle('moving', moving);
     };
     const halt = () => { moving = false; cancelAnimationFrame(raf); face(); };
-    const start = first => {
+    const start = () => {
       let t = now >= K ? 0 : now, prev = 0;
       if (t === 0) { whole = -1; draw(0); }
       moving = true; face();
-      const secs = first ? 6 : 13;
+      const secs = 13;
       const f = ts => {
         if (!moving || !box.isConnected) return;
         // the first weeks go a little slower, so the eye can find the map before it fills
@@ -335,17 +332,14 @@
       };
       raf = requestAnimationFrame(f);
     };
-    go.addEventListener('click', () => moving ? halt() : start());
+    go.addEventListener('click', () => { if (!moving) return start(); halt(); draw(now); });
     const seek = e => { const b = track.getBoundingClientRect(); halt(); draw(Math.max(0, Math.min(K, (e.clientX - b.left) / b.width * K))); };
     track.addEventListener('pointerdown', e => { track.setPointerCapture(e.pointerId); track.classList.add('drag'); seek(e); });
     track.addEventListener('pointermove', e => { if (track.classList.contains('drag')) seek(e); });
     ['pointerup', 'pointercancel'].forEach(x => track.addEventListener(x, () => track.classList.remove('drag')));
     track.addEventListener('keydown', e => { const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 4, PageDown: -4, Home: -99, End: 99 }[e.key]; if (!k) return; e.preventDefault(); halt(); draw(Math.max(0, Math.min(K, Math.round(now) + k))); });
     face(); yearStop = halt;
-    if (still || yearPlayed || !seen || box.closest('.settled')) { draw(K); return; }
-    draw(0);
-    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); yearPlayed = true; setTimeout(() => { if (box.isConnected && now === 0) start(true); }, 350); } }, { threshold: .5 });
-    io.observe(q('.stage'));
+    draw(K);      // the total stands there at once; the year runs when somebody presses play
   }
 
   // ─── THE PHONE ───
@@ -382,14 +376,24 @@
     // two neighbours a few pixels apart: the northern one is set first, so there is room for both
     { const a = list.findIndex(c => c.name === 'Palestine'), b = list.findIndex(c => c.name === 'Israel'); if (a > b && b >= 0 && !list[b].main) list.splice(b, 0, list.splice(a, 1)[0]); }
     const dots = list.filter(c => WORLD.pins[c.name]).map(c => { const [x, y] = WORLD.pins[c.name]; return [(x - ox) / u, (y - oy) / u, c]; }), hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
-    const lights = dots.map(([x, y]) => [x - 5, y - 5, x + 5, y + 5]), taken = free ? [free(W, H)] : [];
+    const lights = dots.map(([x, y]) => [x - 5, y - 5, x + 5, y + 5]), taken = free ? [free(W, H)] : [], put = [];
     dots.forEach(([x, y, c], i) => { const brief = c.main ? c.text : SHORT[c.name] || c.text; for (const [text, crowd] of [[c.text, false], [brief, false]].concat((i < 8 || c.name === 'Israel' || c.name === 'Palestine') && (c.main || brief.length * size * .55 < 62) ? [[brief, true]] : [])) {
       const w = text.length * size * .55 + 2, h = size * 1.15, gap = 5 + (c.r || 3);
       for (const [a, b, an, tx] of [[x + gap, y - h / 2, 'start', x + gap], [x - gap - w, y - h / 2, 'end', x - gap], [x - gap - w, y - h / 2 - 7, 'end', x - gap], [x + gap, y - h / 2 - 7, 'start', x + gap], [x - gap - w, y - h / 2 + 7, 'end', x - gap], [x + gap, y - h / 2 + 7, 'start', x + gap], [x - w / 2, y - gap - h, 'middle', x], [x - w / 2, y + gap, 'middle', x]]) {
         const box = [a, b + 2.9, a + w, b + h - 2.9]; if (a < 8 || a + w > W - 8 || b < 6 || b + h > H - 6 || taken.some(t => hit(t, box)) || (!crowd && lights.some((t, k) => k !== i && hit(t, box)))) continue;
-        taken.push(c.main ? [a - 5, b - 2, a + w + 5, b + h + 2] : box); el(g, 'text', { 'data-n': c.name, x: (ox + tx * u).toFixed(2), y: (oy + (b + h * .79) * u).toFixed(2), 'text-anchor': an, 'font-size': (size * u).toFixed(3), 'stroke-width': (3.4 * u).toFixed(3), class: c.main ? 'main' : '' }, text); return;
+        taken.push(c.main ? [a - 5, b - 2, a + w + 5, b + h + 2] : box); put.push({ c, i, text, x, y, a, b, w, h, gap, an, tx, crowd }); return;
       }
     } });
+    // where two names touch, one of them moves by a few pixels, or to the other side of its light; a name that finds no better place stays where it is
+    const ink = (o, a = o.a, b = o.b) => [a - 1, b + 2, a + o.w - 1, b + o.h - .8];
+    for (let k = 0; k < 2; k++) put.forEach(o => {
+      const rest = put.filter(q => q !== o).map(q => ink(q)); if (o.c.main || !rest.some(t => hit(t, ink(o)))) return; const side = o.an === 'middle' ? [] : [[o.x + o.gap, 'start', o.x + o.gap], [o.x - o.gap - o.w, 'end', o.x - o.gap]].filter(s => s[1] !== o.an);
+      for (const [a, an, tx, b0, D] of [[o.a, o.an, o.tx, o.b, [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6]], ...side.map(s => [...s, o.y - o.h / 2, [0, -4, 4, -7, 7, -10, 10]])]) for (const d of D) {
+        const b = b0 + d, q = ink(o, a, b); if (a < 8 || a + o.w > W - 8 || b < 6 || b + o.h > H - 6 || Math.abs(b + o.h / 2 - o.y) > 14 && an !== 'middle' || rest.some(t => hit(t, q)) || free && hit(free(W, H), q) || !o.crowd && lights.some((t, n) => n !== o.i && hit(t, [a, b + 2.9, a + o.w, b + o.h - 2.9]))) continue;
+        Object.assign(o, { a, b, an, tx }); return;
+      }
+    });
+    put.forEach(({ c, text, b, h, an, tx }) => el(g, 'text', { 'data-n': c.name, x: (ox + tx * u).toFixed(2), y: (oy + (b + h * .79) * u).toFixed(2), 'text-anchor': an, 'font-size': (size * u).toFixed(3), 'stroke-width': (3.4 * u).toFixed(3), class: c.main ? 'main' : '' }, text));
     [...g.children].reverse().forEach(x => { const c = x.cloneNode(true); c.classList.add('halo'); g.prepend(c); });      // every outline lies under every letter
   }
   // a name is there only while its country is lit
@@ -421,7 +425,7 @@
     container.querySelectorAll('li:not(.heads):not(.sep)').forEach(li => { if (only && !only(li.querySelector('.n').textContent)) return; const c = li.cloneNode(true); if (only) c.querySelector('.rk').textContent = ul.querySelectorAll('li:not(.heads)').length + 1; c.removeAttribute('id'); c.classList.remove('tail', 'hit'); ul.appendChild(c); });
     sheet.querySelector('h2').textContent = title; const f = sheet.querySelector('input'), body = sheet.querySelector('.rows'); f.value = '';
     body.replaceChildren(ul); body.insertAdjacentHTML('beforeend', '<p class="none" role="status" hidden>No match</p>');
-    f.oninput = () => { const s = plain(f.value.trim()); let hit = 0; ul.querySelectorAll('li:not(.heads)').forEach(li => { const on = finds(li.querySelector('.n').textContent, s); li.hidden = !on; hit += on; }); body.querySelector('.none').hidden = hit > 0; body.scrollTop = 0; };
+    f.oninput = () => { const s = plain(f.value.trim()); let hit = 0; ul.querySelectorAll('li:not(.heads)').forEach(li => { const on = finds(li.querySelector('.n').textContent, s); li.hidden = !on; hit += on; }); body.querySelector('p.none').hidden = hit > 0; body.scrollTop = 0; };
     document.documentElement.classList.add('held'); sheet.showModal(); body.scrollTop = 0; sheet.querySelector('.x').focus({ preventScroll: true }); listed(true);
   }
   // the page round the dashboard keeps a step for the open list, so that Back closes it
@@ -527,36 +531,33 @@
     }
     const face = () => { go.innerHTML = moving ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 5.6v12.8L19 12z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>'; go.setAttribute('aria-label', moving ? 'Pause' : 'Play the year'); };
     const halt = () => { glide(); glide = () => {}; moving = false; cancelAnimationFrame(raf); face(); };
-    const start = first => {
+    const start = () => {
       halt(); let t = now >= K ? 0 : now, prev = 0; if (t === 0) { whole = -1; draw(0); }
       moving = true; face();
-      const f = ts => { if (!moving || !box.isConnected) return; if (prev) t += Math.min(80, ts - prev) / 1000 * K / (first ? 6 : 12) * (.55 + .7 * Math.min(1, t / (K * .4))); prev = ts; if (t >= K) { draw(K); halt(); draw(K); return; } draw(t, true); raf = requestAnimationFrame(f); };
+      const f = ts => { if (!moving || !box.isConnected) return; if (prev) t += Math.min(80, ts - prev) / 1000 * K / 12 * (.55 + .7 * Math.min(1, t / (K * .4))); prev = ts; if (t >= K) { draw(K); halt(); draw(K); return; } draw(t, true); raf = requestAnimationFrame(f); };
       raf = requestAnimationFrame(f);
     };
     const toMonth = i => { halt(); const a = now, b = i >= ms.length - 1 ? K : tAt(ms[i].b); glide = run(650, (e, p) => draw(p >= 1 ? b : a + (b - a) * e), soft); };
-    go.addEventListener('click', () => moving ? halt() : start());
+    go.addEventListener('click', () => { if (!moving) return start(); halt(); draw(now); });
     slideOn(track, ms.length, p => { halt(); const i = Math.floor(p), m = ms[i]; draw(p > ms.length - .4 ? K : tAt(m.a + (m.b - m.a) * (p - i))); }, p => toMonth(Math.floor(p)));
     track.addEventListener('keydown', e => { const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 3, PageDown: -3, Home: -99, End: 99 }[e.key]; if (!k) return; e.preventDefault(); toMonth(Math.max(0, Math.min(ms.length - 1, month + k))); });
 
     more.addEventListener('click', () => openSheet($('#t-geo .twin'), group === 'World' ? 'Countries' : group, group === 'World' ? null : x => regionOf(x) === group));
     face(); choose('World'); look(VIEWBOX.World.slice()); yearStop = () => { halt(); endFly(); };
-    if (still || yearPlayed || !seen || box.closest('.settled')) { draw(K); return; }
-    draw(0);
-    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); yearPlayed = true; setTimeout(() => { if (box.isConnected && now === 0) start(true); }, 350); } }, { threshold: .5 });
-    io.observe(wrap);
+    draw(K);      // the total stands there at once; the year runs when somebody presses play
   }
 
   // the other tabs open on their number and its months; press a month and the number becomes that month
   function scenePhone(view, v, what, per, also, o) {
     const box = $(`.sc[data-view="${view}"]`), rows = o.months, mx = Math.max(1, ...rows.map(r => r.count)), peak = rows.findIndex(r => r.count === mx);
-    box.innerHTML = `<div class="sp"><div class="say"><span class="per">${per}</span><span class="big">${reel(v)}</span><span class="what">${what}</span><button type="button" class="back">Total</button></div>
+    box.innerHTML = `<div class="sp"><div class="say"><span class="per">${per}</span><span class="big">${v}</span><span class="what">${what}</span><button type="button" class="back">Total</button></div>
       <div class="mb" role="slider" tabindex="0" aria-label="${esc(o.label.replace('per day', 'per month'))}" aria-valuemin="0" aria-valuemax="${rows.length}" aria-valuenow="0" aria-valuetext="Total, ${v}" style="--c:${rows.length}">${rows.map((r, i) => `<span class="mcol" style="--i:${i}"><i style="--h:${(r.count / mx).toFixed(4)}">${r.part ? `<u style="height:${(r.part / r.count * 100).toFixed(1)}%"></u>` : ''}</i>${i === peak ? `<b class="${i < 2 ? 'l' : i > rows.length - 3 ? 'r' : ''}">${n(mx)}</b>` : ''}<em aria-hidden="true">${MON[+r.month.slice(5) - 1][0]}</em></span>`).join('')}</div>
       ${also.length ? `<div class="also">${also.map((a, i) => `<div class="a${i}"><b>${a[0]}</b><span>${a[1]}</span></div>`).join('')}</div>` : ''}</div>`;
     const mb = box.querySelector('.mb'), cols = [...mb.children], big = box.querySelector('.big'), pe = box.querySelector('.per'), wrap = box.querySelector('.sp'); let sel = -1;
     const set = i => {
       if (i === sel) return; sel = i; const r = rows[i]; wrap.classList.toggle('sel', !!r); cols.forEach((c, k) => c.classList.toggle('on', k === i));
       const note = r ? monthNote(r, o.from, o.to) : '';
-      pe.textContent = r ? `${MONTH[+r.month.slice(5) - 1]} ${r.month.slice(0, 4)}${note ? ', ' + note : ''}` : per; big.textContent = r ? n(r.count) : v;
+      pe.textContent = r ? `${(note ? MON : MONTH)[+r.month.slice(5) - 1]} ${r.month.slice(0, 4)}${note ? ', ' + note : ''}` : per; big.textContent = r ? n(r.count) : v;
       mb.setAttribute('aria-valuenow', i + 1); mb.setAttribute('aria-valuetext', `${r ? pe.textContent : 'Total'}, ${big.textContent}`);
     };
     slideOn(mb, rows.length, p => set(Math.floor(p)), p => set(Math.floor(p) === sel ? -1 : Math.floor(p)));
@@ -570,7 +571,7 @@
     const wPeriod = Wb ? `${dm(Wb.period_start)} to ${dm(Wb.period_end)}` : '';
     const reachedNames = [...new Set(V.geography.map(g => g.name).concat(A.geography_pct.map(g => g.name), Wb ? Wb.countries.map(g => g.name) : []))], reached = n(reachedNames.length);
     const kp = (cls, l, v, sub) => kpi(l, v, sub).replace('class="kpi"', 'class="kpi ' + cls + '"');
-    $('#t-summary').innerHTML = `<div class="kpi hero"><svg class="climb" aria-hidden="true"></svg><p class="l">Total listeners and viewers</p><p class="v">${reel(n(all))}</p></div><div class="kpi"><p class="l">Countries reached</p><p class="v">${reel(reached)}</p></div>` + kp('pv', 'YouTube views', n(vt), vPeriod) + kp('pa', 'Podcast plays and downloads', n(at), aPeriod) + (Wb ? kp('pw', 'Google Search impressions', n(wt), wPeriod) : '');
+    $('#t-summary').innerHTML = `<div class="kpi hero"><svg class="climb" aria-hidden="true"></svg><p class="l">Total listeners and viewers</p><p class="v">${n(all)}</p></div><div class="kpi"><p class="l">Countries reached</p><p class="v">${reached}</p></div>` + kp('pv', 'YouTube views', n(vt), vPeriod) + kp('pa', 'Podcast plays and downloads', n(at), aPeriod) + (Wb ? kp('pw', 'Google Search impressions', n(wt), wPeriod) : '');
 
     // the total as it grew, week by week: a line behind the big number, and the clock of the map
     const RP = D.replay, lastK = RP ? RP.dates.length - 1 : 0, sumAt = RP ? RP.dates.map((d, k) => RP.video[k] + (k === lastK ? at : RP.audio[k]) + (k === lastK ? wt : RP.web[k])) : null;
@@ -592,8 +593,8 @@
     // the ring draws itself; the two thin slices stand out of it, so they can be seen at their true size
     let off = 0;
     const arcs = parts.map(p => { const thin = p.v / all < .02, len = p.v / all * C, c = el(svg, 'circle', { cx, cy, r, fill: 'none', stroke: p.c, 'stroke-width': thin ? sw + 14 : sw, transform: `rotate(-90 ${cx} ${cy})` }), a = { c, len, off }; off += len; return a; });
-    const mid = el(svg, 'text', { x: cx, y: cy + 11, 'text-anchor': 'middle', class: 'donut-v' }, n(all));
-    const turn = e => { arcs.forEach(a => { const l = Math.max(0, Math.min(a.len, e * C - a.off)); a.c.setAttribute('stroke-dasharray', `${l.toFixed(3)} ${(C - l + 1).toFixed(3)}`); a.c.setAttribute('stroke-dashoffset', (-a.off).toFixed(3)); a.c.style.opacity = l > 0 ? 1 : 0; }); mid.textContent = n(all * e); };
+    el(svg, 'text', { x: cx, y: cy + 11, 'text-anchor': 'middle', class: 'donut-v' }, n(all));
+    const turn = e => { arcs.forEach(a => { const l = Math.max(0, Math.min(a.len, e * C - a.off)); a.c.setAttribute('stroke-dasharray', `${l.toFixed(3)} ${(C - l + 1).toFixed(3)}`); a.c.setAttribute('stroke-dashoffset', (-a.off).toFixed(3)); a.c.style.opacity = l > 0 ? 1 : 0; }); };
     let stopRing = () => {}; const ring = () => { stopRing(); stopRing = run(1700, turn); }; ring.ready = () => turn(0);
     host.appendChild(svg); onPlay(host, () => turn(1), ring);
     host.insertAdjacentHTML('beforeend', `<ul class="list leg">${parts.map((p, i) => `<li style="--i:${i}"><i style="background:${p.c}"></i><span class="n">${p.name}</span><span class="c">${n(p.v)}</span><span class="v">${pc(p.v / all * 100)}</span></li>`).join('')}</ul>`);
@@ -646,10 +647,10 @@
       <div class="maplegend"><span><i class="dot"></i>Video</span><span><i class="ring"></i>Audio</span></div>`;
     }
     if (PHONE() && RP && WORLD) $('.sc[data-view="all"]').innerHTML = phoneYear(rows); else $('.sc[data-view="all"]').innerHTML = `<div class="year"><div class="open stage"><div class="say"><div class="clock"><span class="mo"></span><span class="su"></span><span class="what">listeners and viewers</span></div><ol class="race" aria-hidden="true"></ol></div>${map.replace('<div class="maplegend">', '</div><div class="time"><button type="button" class="go"></button><div class="track" role="slider" tabindex="0" aria-label="Week"></div></div><div class="maplegend">')}</div>`; map = '';
-    $('#t-geo').innerHTML = `${map}${PHONE() ? '' : '<div class="find"><input type="search" placeholder="Find a country" aria-label="Find a country" autocomplete="off" spellcheck="false"></div>'}<div class="twin">${PHONE() ? block(rows.slice(0, half).map(row).join('')) + block(rows.slice(half).map(row).join('')) : side(sides[0], 0) + side(sides[1], 1)}</div>${PHONE() ? '' : '<p class="none" role="status" hidden>No match</p>'}`;
+    $('#t-geo').innerHTML = `${map}${PHONE() ? '' : '<div class="find"><input type="search" placeholder="Find a country" aria-label="Find a country" autocomplete="off" spellcheck="false"></div><p class="none" role="status" hidden>No match</p>'}<div class="twin">${PHONE() ? block(rows.slice(0, half).map(row).join('')) + block(rows.slice(half).map(row).join('')) : side(sides[0], 0) + side(sides[1], 1)}</div>`;
     const find = $('#t-geo .find input');
     if (find) {
-      find.addEventListener('input', () => { sought = find.value; const w = plain(find.value.trim()), twin = $('#t-geo .twin'); let any = 0; if (!twin.style.minHeight) twin.style.minHeight = Math.min(twin.offsetHeight, 680) + 'px'; $('#t-geo').querySelectorAll('.twin ul').forEach(ul => { let head = null, k = 0; const end = () => { if (head) head.hidden = !k; }; [...ul.children].forEach(li => { if (li.classList.contains('grp')) { end(); head = li; k = 0; } else if (li.dataset.pin) { const on = finds(li.querySelector('.n').textContent, w); li.hidden = !on; k += on; any += on; } }); end(); ul.hidden = !ul.querySelector('li[data-pin]:not([hidden])'); }); twin.classList.toggle('found', !!w); $('#t-geo .none').hidden = any > 0; });
+      find.addEventListener('input', () => { sought = find.value; const w = plain(find.value.trim()), twin = $('#t-geo .twin'); let any = 0; if (!twin.style.minHeight) twin.style.minHeight = Math.min(twin.offsetHeight, 680) + 'px'; $('#t-geo').querySelectorAll('.twin ul').forEach(ul => { let head = null, k = 0; const end = () => { if (head) head.hidden = !k; }; [...ul.children].forEach(li => { if (li.classList.contains('grp')) { end(); head = li; k = 0; } else if (li.dataset.pin) { const on = finds(li.querySelector('.n').textContent, w); li.hidden = !on; k += on; any += on; } }); end(); ul.hidden = !ul.querySelector('li[data-pin]:not([hidden])'); }); twin.classList.toggle('found', !!w); $('#t-geo p.none').hidden = any > 0; });
       find.addEventListener('keydown', e => { if (e.key === 'Escape') { find.value = ''; find.dispatchEvent(new Event('input')); } if (e.key === 'Enter') { const li = $('#t-geo li[data-pin]:not([hidden])'); if (li && find.value.trim()) li.click(); } });
       if (sought) { find.value = sought; find.dispatchEvent(new Event('input')); }      // the page was drawn again in another width
     }
@@ -722,13 +723,17 @@
     onWhere = e => {
       if (!e.data || e.data.type !== 'sd-audience-where') return;
       if (e.origin !== 'https://thesectordebrief.com' && !/^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(e.origin)) return;
-      const target = { map: '#scene' }[e.data.what]; if (!target || userNav) return;
-      if (!document.getElementById('all').classList.contains('active')) show('all');
+      const own = /^[a-z]-[a-z]+-card$/.test(e.data.what), target = own ? '#' + e.data.what : { map: '#scene' }[e.data.what]; if (!target || userNav) return;
+      if (!own && !document.getElementById('all').classList.contains('active')) show('all');
       const el = document.querySelector(target); if (!el) return;
       if (EMBEDDED) { report(); parent.postMessage({ type: 'sd-audience-pos', what: e.data.what, top: el.getBoundingClientRect().top + scrollY }, e.origin); }
-      else scrollPage(Math.max(0, el.getBoundingClientRect().top + scrollY - 12));
+      else { const y = Math.max(0, el.getBoundingClientRect().top + scrollY - 12); if (e.data.now) window.scrollTo({ top: y, behavior: 'instant' }); else scrollPage(y); }
     };
     if (pendingWhere) { const e = pendingWhere; pendingWhere = null; onWhere(e); }
+    // which part stands on the screen: kept by the page around it when a phone is turned or unfolded
+    const tell = y => { let what = '', best = -1e9; document.querySelectorAll('.panel.active .card[id]').forEach(c => { const r = c.getBoundingClientRect(); if (r.height && r.top <= y && r.top > best) { best = r.top; what = c.id; } }); parent.postMessage({ type: 'sd-audience-at', what }, '*'); };
+    if (EMBEDDED) addEventListener('message', e => { if (e.source === parent && e.data && e.data.type === 'sd-audience-what' && Number.isFinite(e.data.y)) tell(e.data.y); });
+    else { let st = 0; addEventListener('scroll', () => { clearTimeout(st); st = setTimeout(() => tell(innerHeight * .4), 160); }, { passive: true }); }
   }
   if (EMBEDDED) {
     document.documentElement.classList.add('embedded');

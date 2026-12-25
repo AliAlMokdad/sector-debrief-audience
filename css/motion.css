@@ -8,15 +8,6 @@
 #all .summary > .kpi:not(.hero) .v { margin-top: auto; }
 #all .summary > .kpi:not(.hero) .s { min-height: 1.4em; }
 
-/* numbers on reels */
-.reel { display: inline-flex; line-height: 1.16; vertical-align: top; }
-.reel { font-variant-numeric: lining-nums proportional-nums; }
-.reel .d { position: relative; display: block; height: 1.16em; overflow: hidden; -webkit-mask: linear-gradient(transparent, #000 9%, #000 91%, transparent); mask: linear-gradient(transparent, #000 9%, #000 91%, transparent); }
-.reel .d > em { font-style: normal; visibility: hidden; }
-.reel .d > span { position: absolute; left: -.3em; right: -.3em; top: 0; text-align: center; transform: translateY(calc((10 + var(--d)) * -1.16em)); }
-.reel b { display: block; height: 1.16em; font-weight: inherit; }
-.motion .reel .d > span { animation: reel 1.7s var(--out) both; animation-delay: calc(.08s + var(--k) * 70ms); }
-@keyframes reel { from { transform: translateY(0); } }
 .kpi .v { line-height: 1.16; margin: -2px 0 0; }
 
 /* the total: its own year behind it */

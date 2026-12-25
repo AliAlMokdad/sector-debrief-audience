@@ -71,7 +71,8 @@ html.held { overflow: hidden; }
 
 /* the other tabs: a number and its months */
 .sp .say { position: relative; }
-.sp .say .per { padding-right: 84px; font-size: 17px; }
+.sp .say .per { font-size: 17px; }
+.sp.sel .say .per { padding-right: 84px; }
 .sp .say .big { margin: 2px 0 0 -3px; font-size: clamp(62px, 20.5vw, 88px); }
 .sp .say .what { margin-top: 10px; font-size: 17px; }
 .sp .back { position: absolute; right: 0; top: -11px; min-width: 74px; min-height: 44px; padding: 0 17px; border: 0; border-radius: 22px; background: #FBF4E4; color: var(--night); font: 600 15.5px/1 var(--text); opacity: 0; visibility: hidden; transition: opacity .2s ease; cursor: pointer; }
@@ -141,6 +142,10 @@ html.held { overflow: hidden; }
 .ages .tower i { height: 20px; }
 .ages .tower b, .ages .peak .tower b { font-size: 21px; }
 .ages small { font-size: 15px; }
+/* a narrow phone: both shares stay on the screen */
+@media (max-width: 389px) { .ages .pair { flex-wrap: wrap; gap: 2px 14px; } }
+@media (max-width: 374px) { .ages > div { grid-template-columns: 68px minmax(0, 1fr); gap: 4px 10px; } .ages .pair { gap: 2px 12px; } .ages small, .ages small + small { font-size: 14px; gap: 6px; } .ages small u { gap: 6px; } }
+@media (max-width: 358px) { .ages .pair { gap: 2px 8px; } .ages small, .ages small + small { gap: 4px; letter-spacing: -.01em; } .ages small u { gap: 5px; } }
 .chart text { font-size: 13px; }
 .chart .end-val { font-size: 16px; }
 .tab { font-size: 14px; }
