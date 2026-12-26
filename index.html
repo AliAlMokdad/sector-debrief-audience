@@ -23,10 +23,17 @@ document.addEventListener('click', function (e) { var t = e.target.closest && e.
 <style>.panel { scroll-margin-top: 20000px; }</style>
 <link rel="stylesheet" href="css/dash.css?v=2026-12-25b">
 <link rel="stylesheet" href="css/motion.css?v=2026-12-26a">
-<link rel="stylesheet" href="css/night.css?v=2026-12-25">
-<link rel="stylesheet" href="css/phone.css?v=2026-12-26f" media="(max-width: 640px)">
+<link rel="stylesheet" href="css/night.css?v=2026-12-26a">
+<link rel="stylesheet" href="css/phone.css?v=2026-12-26g" media="(max-width: 640px)">
 <link rel="stylesheet" href="css/paint.css?v=2026-12-26a">
 <link rel="stylesheet" href="css/theme.css?v=2026-12-26a">
+<script>
+// after the style sheets on purpose: the page is not built before they are in or lost, so nothing is ever laid out in bare letters and then moved
+(function () { var q = new URLSearchParams(location.search), h = +q.get('h'), d = document.documentElement;
+  if (window.parent !== window && !q.has('standalone')) d.classList.add('embedded');      // inside the website the title and the tabs stand under its bar from the first moment
+  if (h > 400) { d.classList.add('low'); d.style.setProperty('--wh', h + 'px'); }      // the height of a low window around the frame
+})();
+</script>
 </head>
 <body>
 <header class="top">
@@ -119,7 +126,7 @@ document.addEventListener('click', function (e) { var t = e.target.closest && e.
 </main>
 
 
-<script src="js/dash.js?v=2026-12-26k"></script>
+<script src="js/dash.js?v=2026-12-26l"></script>
 <script src="js/paint.js?v=2026-12-23b" defer></script>
 </body>
 </html>

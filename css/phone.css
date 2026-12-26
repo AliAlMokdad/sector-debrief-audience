@@ -191,7 +191,7 @@ html.held { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .sheet, .home, .ph .row, .ph .race, .mb i { transition: none !important; } }
 @media (max-width: 380px) { .scene .ph:not(.zoomed) .race { height: calc(var(--n) * 84px); } .ph:not(.zoomed) .row { height: 84px; transform: translateY(calc(var(--y, 0) * 84px)); } }
 @media (max-width: 340px) { .scene .ph .mapwrap { min-height: 186px; } }
-.sc.active:empty { min-height: calc(100svh - 104px - var(--bar)); }
+.sc.active:empty, .sc.active > .wait { min-height: calc(100svh - 104px - var(--bar)); }
 /* while the page goes up to the map, and a moment longer, a second press is not taken for a press on what passes under the finger */
 .rising .ph .stage, .rising .ph .track, .rising .ph .race, .rising .ph .clock, .rising .ph .more { pointer-events: none; }
 @media print { .tabs, .paper .panel:not(.active) { display: none !important; } .paper .panel { padding-bottom: 0 !important; } }

@@ -1,8 +1,5 @@
 /* Renders the audience page from data/audience.json. Inline SVG and HTML, no libraries. */
 (async function () {
-  // inside the website the title and the tabs stand under its bar from the first moment
-  if (window.parent !== window && !new URLSearchParams(location.search).has('standalone')) document.documentElement.classList.add('embedded');
-  { const h = +new URLSearchParams(location.search).get('h'); if (h > 400) { document.documentElement.classList.add('low'); document.documentElement.style.setProperty('--wh', h + 'px'); } }      // the height of a low window around the frame
   // a where-request that arrives before the page has rendered is kept and answered once it has
   let pendingWhere = null, onWhere = null;
   if (window.parent !== window) addEventListener('message', e => { if (e.data && e.data.type === 'sd-audience-where') { if (onWhere) onWhere(e); else pendingWhere = e; } });
@@ -49,7 +46,7 @@
   // the total stands there as soon as it is known; on a slow line the map and everything else come after it
   if (/^#?(all)?$/.test(location.hash) && !window.wish && await Promise.race([world.then(() => false), new Promise(r => setTimeout(r, 80, true))])) {
     const all = D.video.total_views + D.audio.total_plays_downloads + (D.website ? D.website.total_impressions : 0), clock = `<div class="clock"><span class="mo">${dm(D.video.period_start)} to ${dm(D.audio.period_end)}</span><span class="su">${n(all)}</span><span class="what">listeners and viewers</span></div>`;
-    $('.sc[data-view="all"]').innerHTML = PHONE() ? `<div class="year ph"><div class="fold">${clock}</div></div>` : `<div class="year"><div class="open stage"><div class="say">${clock}</div></div></div>`;
+    $('.sc[data-view="all"]').innerHTML = PHONE() ? `<div class="year ph wait"><div class="fold">${clock}</div></div>` : `<div class="year wait"><div class="open stage"><div class="say">${clock}</div></div></div>`;
   }
   const WORLD = await world;
 
