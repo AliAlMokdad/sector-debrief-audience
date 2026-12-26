@@ -7,12 +7,26 @@
 <meta name="color-scheme" content="only light">
 <title>The Sector Debrief · Audience</title>
 <link rel="icon" href="assets/icon-192.png">
+<script>
+// the numbers are asked for before anything else. A tab that is pressed before they are there is remembered. A script or a style sheet that a broken line has kept back is fetched until it can be had and then takes its place in the open page
+var DATA = { audience: fetch('data/audience.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return null; }) }, wish = '', ready = false;
+document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('.tab'), s = document.querySelector('.sc.active'); if (!t || ready) return; wish = t.dataset.view; document.querySelectorAll('.tab').forEach(function (x) { x.setAttribute('aria-selected', String(x === t)); }); if (s && wish !== 'all') s.innerHTML = ''; });
+(function () { var Q = {}, used = 0;
+  function add(q, u) { var n = q.e.nodeName === 'LINK' ? q.e.cloneNode() : document.createElement('script'); if (n.rel) { n.onload = function () { [0, 400].forEach(function (t) { setTimeout(function () { window.dressed = !used; dispatchEvent(new Event('resize')); }, t); }); }; n.href = u; q.e.replaceWith(n); } else { n.src = u; document.body.appendChild(n); } }
+  function get(u) { var q = Q[u]; if (!q || q.on) return; clearTimeout(q.t); q.on = 1; q.k++; var l = q.e.nodeName === 'LINK', a = l ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'again=' + q.k : u;
+    fetch(a).then(function (r) { if (!r.ok) throw 0; delete Q[u]; add(q, a); }).catch(function () { if (Q[u]) { q.on = 0; q.t = setTimeout(get, Math.min(30000, 1500 * Math.pow(2, q.k)), u); } }); }
+  addEventListener('error', function (e) { var t = e.target, n = t && t.nodeName; if (n === 'SCRIPT' && t.src || n === 'LINK' && t.rel === 'stylesheet') { var u = (t.src || t.href).replace(/[?&]again=\d+/, ''); Q[u] = { e: t, k: 0, t: setTimeout(get, 1500, u) }; } }, true);
+  addEventListener('online', function () { for (var u in Q) get(u); });
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (n) { addEventListener(n, function () { used = 1; }, { passive: true }); });
+})();
+</script>
+<style>.panel { scroll-margin-top: 20000px; }</style>
 <link rel="stylesheet" href="css/dash.css?v=2026-12-25b">
-<link rel="stylesheet" href="css/motion.css?v=2026-12-25b">
+<link rel="stylesheet" href="css/motion.css?v=2026-12-26a">
 <link rel="stylesheet" href="css/night.css?v=2026-12-25">
-<link rel="stylesheet" href="css/phone.css?v=2026-12-25d" media="(max-width: 640px)">
-<link rel="stylesheet" href="css/paint.css?v=2026-12-23b">
-<link rel="stylesheet" href="css/theme.css?v=2026-12-25e">
+<link rel="stylesheet" href="css/phone.css?v=2026-12-26f" media="(max-width: 640px)">
+<link rel="stylesheet" href="css/paint.css?v=2026-12-26a">
+<link rel="stylesheet" href="css/theme.css?v=2026-12-26a">
 </head>
 <body>
 <header class="top">
@@ -105,7 +119,7 @@
 </main>
 
 
-<script src="js/dash.js?v=2026-12-25g"></script>
+<script src="js/dash.js?v=2026-12-26k"></script>
 <script src="js/paint.js?v=2026-12-23b" defer></script>
 </body>
 </html>

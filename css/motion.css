@@ -138,6 +138,6 @@ main { overflow-x: clip; }
   .wave { display: none; }
 }
 @media print {
-  .time, .clock, .race { display: none; }
+  html:not(.paper) .time, html:not(.paper) .clock, html:not(.paper) .race { display: none; }      /* paper: printed from a phone, as it stands there (dash.js) */
   .stage { grid-template-columns: 1fr; }
 }

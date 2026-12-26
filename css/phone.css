@@ -30,7 +30,14 @@ html.held { overflow: hidden; }
 .ph.one .map .pin:not(.sel) { opacity: .4; }
 
 .ph .mapwrap { position: relative; }
-.ph .map { -webkit-mask-image: linear-gradient(180deg, transparent, #000 13%, #000 87%, transparent); mask-image: linear-gradient(180deg, transparent, #000 13%, #000 87%, transparent); }
+.ph .mapwrap { clip-path: inset(-24px -80px 2px); }
+.ph .map { --f: 13%; -webkit-mask-image: linear-gradient(180deg, transparent 1px, #000 var(--f), #000 calc(100% - var(--f)), transparent calc(100% - 1.5px)); mask-image: linear-gradient(180deg, transparent 1px, #000 var(--f), #000 calc(100% - var(--f)), transparent calc(100% - 1.5px)); }
+/* an opened region writes names up to the edge: there the land fades on fewer pixels, so the names stay readable */
+.ph.zoomed .map { --f: 5%; }
+/* the number of countries belongs to the whole year, not to a month of it */
+.ph:not(.ended) .reach { visibility: hidden; }
+/* a country known only from the year's total has no months to show and nothing to play */
+.ph.undated .track, .ph.undated .go { visibility: hidden; }
 .ph .map .pin.away { opacity: .16; }
 .scene .reach { display: flex; align-items: baseline; gap: 12px; margin: 26px 0 8px; color: rgba(251, 244, 228, .9); font: 400 18px/1.3 var(--text); }
 .scene .reach b { color: #FFFDF6; font: 600 46px/1 var(--display); font-variant-numeric: lining-nums; letter-spacing: -.035em; }
@@ -64,7 +71,7 @@ html.held { overflow: hidden; }
 .mcol i { position: relative; display: block; overflow: hidden; border-radius: 3px 3px 0 0; background: rgba(251, 244, 228, .17); }
 .mcol em { display: block; padding-top: 7px; color: rgba(251, 244, 228, .72); font: 500 14px/18px var(--text); text-align: center; }
 .track.m13 { display: flex; flex: none; gap: 4px; height: 84px; margin-top: 10px; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
-.m13 .mcol i { height: calc(var(--h) * 56px); }
+.m13 .mcol i { height: calc(var(--h, .04) * 56px); transition: height .5s var(--out); }
 .m13 .mcol u { position: absolute; inset: 0; background: linear-gradient(180deg, var(--gold), #C97B4A); transform: scaleX(0); transform-origin: left; }
 .m13 .mcol.on em { color: var(--gold); font-weight: 700; }
 .m13:focus-visible, .mb:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 4px; }
@@ -135,8 +142,10 @@ html.held { overflow: hidden; }
 .more:active { background: #5B3A63; }
 .split .who { font-size: 18px; }
 .split .bar { height: 84px; }
-.split .bar b { font-size: 28px; }
-.split .bar em { font-size: 15.5px; }
+/* the smaller share has a narrow box: its number stays inside it on every phone */
+.split .bar b { left: min(14px, 3.4vw); font-size: min(28px, 7.2vw); }
+.split .bar i em { left: min(15px, 3.6vw); font-size: min(15px, 4.4vw); }
+@media (max-width: 300px) { .split .bar b { left: 3vw; font-size: 6.6vw; } }
 .ages > div { grid-template-columns: 76px minmax(0, 1fr); padding: 14px 0; }
 .ages .band { font-size: 17px; }
 .ages .tower i { height: 20px; }
@@ -183,3 +192,6 @@ html.held { overflow: hidden; }
 @media (max-width: 380px) { .scene .ph:not(.zoomed) .race { height: calc(var(--n) * 84px); } .ph:not(.zoomed) .row { height: 84px; transform: translateY(calc(var(--y, 0) * 84px)); } }
 @media (max-width: 340px) { .scene .ph .mapwrap { min-height: 186px; } }
 .sc.active:empty { min-height: calc(100svh - 104px - var(--bar)); }
+/* while the page goes up to the map, and a moment longer, a second press is not taken for a press on what passes under the finger */
+.rising .ph .stage, .rising .ph .track, .rising .ph .race, .rising .ph .clock, .rising .ph .more { pointer-events: none; }
+@media print { .tabs, .paper .panel:not(.active) { display: none !important; } .paper .panel { padding-bottom: 0 !important; } }

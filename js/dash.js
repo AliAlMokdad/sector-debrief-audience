@@ -6,14 +6,15 @@
   // a where-request that arrives before the page has rendered is kept and answered once it has
   let pendingWhere = null, onWhere = null;
   if (window.parent !== window) addEventListener('message', e => { if (e.data && e.data.type === 'sd-audience-where') { if (onWhere) onWhere(e); else pendingWhere = e; } });
-  // both are asked for at once, and nobody waits for ever: without the map the page shows its numbers alone
+  // nobody waits for ever: without the map the page shows its numbers alone. What a broken line has kept back is asked for again, soon at first, then at longer intervals, and at once when the browser says that the line is there
   const json = (url, ms) => { const c = window.AbortController ? new AbortController() : null, t = c && setTimeout(() => c.abort(), ms); return fetch(url, { cache: 'no-store', ...(c && { signal: c.signal }) }).then(r => r.json()).catch(() => null).finally(() => clearTimeout(t)); };
-  const world = json('data/world.json', 20000), D = await json('data/audience.json', 40000);
-  if (!D) {
-    if (window.parent !== window) parent.postMessage({ type: 'sd-audience-none' }, '*');
-    const p = document.createElement('p'); p.className = 'lost'; p.textContent = 'The numbers could not be loaded. Please try again in a moment.'; document.querySelector('.scene .wrap').append(p); return;
-  }
-  const WORLD = await world;
+  const pause = ms => new Promise(r => { const end = () => { clearTimeout(t); removeEventListener('online', end); r(); }, t = setTimeout(end, ms); addEventListener('online', end); });
+  const fetched = async (url, ms, tries, first, lost) => { for (let i = 0; i < tries; i++) { const d = await (!i && first ? Promise.race([first, new Promise(r => setTimeout(r, ms, null))]) : json(url, ms)); if (d) return d; if (i === 1 && lost) lost(); if (i < tries - 1) await pause([1000, 2000, 4000, 8000, 15000][i] || 30000); } return null; };
+  let sorry = null;
+  const none = () => { if (window.parent !== window) parent.postMessage({ type: 'sd-audience-none' }, '*'); sorry = document.createElement('p'); sorry.className = 'lost'; sorry.textContent = 'The numbers could not be loaded. Please try again in a moment.'; document.querySelector('.scene .wrap').append(sorry); };
+  const world = fetched('data/world.json', 20000, 5), D = await fetched('data/audience.json', 40000, 60, window.DATA && DATA.audience, none);
+  if (!D) return;
+  if (sorry) { sorry.remove(); if (window.parent !== window) { parent.postMessage({ type: 'sd-audience-here' }, '*'); await new Promise(r => setTimeout(r, 160)); } }      // the page around it had put its own words in this place; the board has a size again only once they are gone
   const fmt = new Intl.NumberFormat('en-GB');
   const n = v => fmt.format(Math.round(v));
   const near = v => v >= 1000 ? Math.round(v / 100) * 100 : v >= 100 ? Math.round(v / 10) * 10 : Math.round(v), about = v => '≈ ' + n(near(v));
@@ -42,6 +43,15 @@
   }
 
   const PHONE = () => matchMedia('(max-width: 640px)').matches;
+  // rows that change places before your eyes: once they have come to rest, the list itself is put in the order in which they stand, for the Tab key and for a voice that reads it. The row that is chosen just then stays where it is
+  let rested = 0; const inOrder = (list, rows) => { clearTimeout(rested); rested = setTimeout(() => { if (!list.isConnected || [...list.children].filter(x => rows.includes(x)).every((x, i) => x === rows[i])) return; const f = rows.indexOf(document.activeElement); if (f < 0) { rows.forEach(x => list.appendChild(x)); return; } rows.slice(0, f).forEach(x => list.insertBefore(x, rows[f])); let p = rows[f]; rows.slice(f + 1).forEach(x => { p.after(x); p = x; }); }, 900); };
+
+  // the total stands there as soon as it is known; on a slow line the map and everything else come after it
+  if (/^#?(all)?$/.test(location.hash) && !window.wish && await Promise.race([world.then(() => false), new Promise(r => setTimeout(r, 80, true))])) {
+    const all = D.video.total_views + D.audio.total_plays_downloads + (D.website ? D.website.total_impressions : 0), clock = `<div class="clock"><span class="mo">${dm(D.video.period_start)} to ${dm(D.audio.period_end)}</span><span class="su">${n(all)}</span><span class="what">listeners and viewers</span></div>`;
+    $('.sc[data-view="all"]').innerHTML = PHONE() ? `<div class="year ph"><div class="fold">${clock}</div></div>` : `<div class="year"><div class="open stage"><div class="say">${clock}</div></div></div>`;
+  }
+  const WORLD = await world;
 
   // ─── MOTION: the numbers do the moving ───
   // Nothing plays before it is on the screen, everything plays once, and whoever asked for less motion gets the end state.
@@ -117,8 +127,8 @@
     const at = xx => { let a = 0, b = pts.length - 1; while (b - a > 1) { const c = (a + b) >> 1; if (pts[c].x <= xx) a = c; else b = c; } const k = Math.max(0, Math.min(1, (xx - pts[a].x) / Math.max(1e-6, pts[b].x - pts[a].x))); return { x: xx, v: pts[a].v + (pts[b].v - pts[a].v) * k, d: pts[a].d }; };
     let stop = () => {}, busy = false;
     const rest = () => { cr.setAttribute('width', W); put(last, 0); };
-    const play = () => { stop(); busy = true; stop = run(2000, (e, p) => { if (p >= 1 || p === undefined) { busy = false; rest(); return; } const xx = m.l + (last.x - m.l) * e; cr.setAttribute('width', xx + 1); put(at(xx), 1); }, soft); };
-    play.ready = () => { cr.setAttribute('width', 0); dot.setAttribute('cx', -20); lab.textContent = ''; };
+    const play = () => { stop(); busy = true; stop = run(2000, (e, p) => { if (p >= 1 || p === undefined) { busy = false; rest(); return; } const xx = m.l + (last.x - m.l) * e; cr.setAttribute('width', xx + 1); dot.setAttribute('cx', xx); dot.setAttribute('cy', y(at(xx).v)); }, soft); };
+    play.ready = () => { cr.setAttribute('width', 0); put(last, 0); dot.setAttribute('cx', -20); };
     const read = e => { if (busy) return; const b = s.getBoundingClientRect(), xx = (e.clientX - b.left) / b.width * W; let k = 0, best = 1e9; pts.forEach((p, i) => { const d = Math.abs(p.x - xx); if (d < best) { best = d; k = i; } }); put(pts[k], 2); };
     s.addEventListener('pointermove', read); s.addEventListener('pointerdown', read);
     s.addEventListener('pointerleave', () => { if (!busy) put(last, 0); });
@@ -153,7 +163,7 @@
   }
 
   const V = D.video, A = D.audio;
-  const SPAN = `${dm(V.period_start)} to ${dm(A.period_end)}`;
+  const SPAN = `${dm(V.period_start)} to ${dm(A.period_end)}`, upTo = iso => `${dm(V.period_start)} to ${dm(iso)}`, isoOf = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const vPeriod = `${dm(V.period_start)} to ${dm(V.period_end)}`, aPeriod = `${dm(A.period_start)} to ${dm(A.period_end)}`;
   const kpi = (l, v, s) => `<div class="kpi"><p class="l">${l}</p><p class="v">${v}</p><p class="s">${s}</p></div>`;
   const dayOf = iso => +iso.slice(8);
@@ -268,7 +278,7 @@
     flyTo = id => { const c = C.find(x => x.r.id === id); if (!c || !WORLD.pins[c.r.name] || !regionOf(c.r.name)) return; halt(); if (now < K) draw(K); open(regionOf(c.r.name), c); };
     home.type = 'button'; home.className = 'home'; home.textContent = 'World'; home.addEventListener('click', () => open('')); q('.mapwrap').appendChild(home);
     // the regions of the world, always all of them; pointing at one shows where it is, a click goes there
-    const race = byRegion(RP), ol = q('.race'), rest = document.createElement('div'), row = (nm, bar) => `<span class="n">${nm}</span><span class="c"></span>${bar ? '<span class="b"><i></i></span>' : ''}`; ol.style.setProperty('--n', race.length);
+    const race = byRegion(RP).sort((a, b) => b.val(K) - a.val(K)), ol = q('.race'), rest = document.createElement('div'), row = (nm, bar) => `<span class="n">${nm}</span><span class="c"></span>${bar ? '<span class="b"><i></i></span>' : ''}`; ol.style.setProperty('--n', race.length);
     race.forEach(g => { const li = document.createElement('li'); li.innerHTML = row(`${g.name}<small>${howMany(names, g.name)}</small>`, true); ol.appendChild(li); g.li = li; g.num = li.querySelector('.c'); g.bar = li.querySelector('i');
       li.tabIndex = 0; li.setAttribute('role', 'button');
       li.addEventListener('mouseenter', () => mark(g.name)); li.addEventListener('mouseleave', () => mark(zoomed)); li.addEventListener('focus', () => mark(g.name)); li.addEventListener('blur', () => mark(zoomed));
@@ -276,17 +286,17 @@
     ol.removeAttribute('aria-hidden'); ol.setAttribute('role', 'group'); ol.setAttribute('aria-label', 'Regions');
     rest.className = 'rest'; rest.innerHTML = REMAINING; ol.after(rest);
     // the weeks
-    const track = q('.track'), go = q('.go'), wk = sumAt.map((v, k) => v - (k ? sumAt[k - 1] : 0)), top = Math.sqrt(Math.max(...wk));
+    const track = q('.track'), go = q('.go'), wk = sumAt.map((v, k) => v - (k ? sumAt[k - 1] : 0)), top = Math.max(...wk);      // true to scale, like every other chart here
     const t0 = T(RP.dates[0]), t1 = T(RP.dates[K]), marks = [], long = track.clientWidth || 1000; const d = new Date(RP.dates[0] + 'T00:00:00'); d.setDate(1);
     for (; d.getTime() <= t1; d.setMonth(d.getMonth() + 1)) { const p = Math.max(0, (d.getTime() - t0) / (t1 - t0)) * 100; if (p < 98) { if (marks.length && (p - marks[marks.length - 1][0]) * long / 100 < 36) marks.pop(); marks.push([p, MON[d.getMonth()]]); } }
     const months = marks.map(([p, m]) => `<span style="left:${p.toFixed(2)}%">${m}</span>`).join('');
-    track.innerHTML = `<span class="weeks">${wk.map(v => `<i style="--h:${Math.max(.05, Math.sqrt(Math.max(0, v)) / top).toFixed(3)}"></i>`).join('')}</span><span class="head"></span><span class="months" aria-hidden="true">${months}</span>`;
+    track.innerHTML = `<span class="weeks">${wk.map(v => `<i style="--h:${Math.max(.05, v / top).toFixed(3)}"></i>`).join('')}</span><span class="head"></span><span class="months" aria-hidden="true">${months}</span>`;
     track.setAttribute('aria-valuemin', 0); track.setAttribute('aria-valuemax', K);
     const bars = [...track.querySelectorAll('.weeks i')], head = track.querySelector('.head'), mo = q('.mo'), su = q('.su');
     let now = -1, whole = -1, moving = false, raf = 0, sorted = -9;
     // the first time they simply stand in their places; from then on they change places before your eyes
     const placed = f => { const first = sorted < -1; if (first) ol.classList.add('set'); f(); if (first) { void ol.offsetWidth; ol.classList.remove('set'); } };
-    const rank = t => { placed(() => race.map(g => [g.val(t), g]).sort((a, b) => b[0] - a[0]).forEach((x, k) => x[1].li.style.setProperty('--y', k))); sorted = t; };
+    const rank = t => { const L = race.map(g => [g.val(t), g.li]).sort((a, b) => b[0] - a[0]).map(x => x[1]); placed(() => L.forEach((x, k) => x.style.setProperty('--y', k))); inOrder(ol, L); sorted = t; };
 
     function draw(t, live) {
       now = t; const end = t >= K, w = Math.min(K, Math.floor(t));
@@ -302,8 +312,8 @@
           if (gain > 140 && gain > .04 * c.s[w]) { const [x, y] = WORLD.pins[c.r.name], e = el(waves, 'circle', { cx: x, cy: y, r: (R(c.s[w] / vt * 100) * unit).toFixed(1), class: 'wave' }); setTimeout(() => e.remove(), 1000); }
         });
         const dt = RP.dates[w];
-        track.setAttribute('aria-valuenow', w); track.setAttribute('aria-valuetext', `${dm(dt)}, ${n(sumAt[w])}`);
-        mo.textContent = end ? SPAN : `${MONTH[+dt.slice(5, 7) - 1]} ${dt.slice(0, 4)}`;
+        track.setAttribute('aria-valuenow', w); track.setAttribute('aria-valuetext', `${upTo(dt)}, ${n(sumAt[w])}`);
+        mo.textContent = end ? SPAN : upTo(dt);
         whole = w; litNames(map, RP, t);
       }
       if (Math.abs(t - sorted) > .2 || end) rank(t);
@@ -400,7 +410,8 @@
   const litNames = (map, RP, t) => { const K = RP.dates.length - 1, w = Math.min(K, Math.floor(t)); map.querySelectorAll('.names text').forEach(x => { const s = RP.countries[x.dataset.n]; x.style.opacity = t >= K || (s && s[w] > 0) ? '' : 0; }); };
   let flyTo = null;   // set by the map, used by the lists
   // back up to the map. Safari drops its own smooth scroll when the page gets shorter on the way, so every step is set here
-  const rise = () => { if (EMBEDDED) { const b = $('#scene').getBoundingClientRect(); parent.postMessage({ type: 'sd-audience-scroll', top: b.top + scrollY, height: b.height }, '*'); return; } const y = scrollY; if (y > 0) run(520, e => window.scrollTo({ top: y * (1 - e), behavior: 'instant' }), soft); };
+  let rose = 0; const hold = ms => { document.body.classList.add('rising'); clearTimeout(rose); rose = setTimeout(() => document.body.classList.remove('rising'), ms); };
+  const rise = () => { if (EMBEDDED) { const b = $('#scene').getBoundingClientRect(); parent.postMessage({ type: 'sd-audience-scroll', top: b.top + scrollY, height: b.height }, '*'); return; } const y = scrollY; hold(y > 0 ? 800 : 480); if (y > 0) run(520, e => window.scrollTo({ top: y * (1 - e), behavior: 'instant' }), soft); };
 
   // a long list, full screen, with a search
   const sheet = document.createElement('dialog'); sheet.className = 'sheet';
@@ -426,12 +437,13 @@
     sheet.querySelector('h2').textContent = title; const f = sheet.querySelector('input'), body = sheet.querySelector('.rows'); f.value = '';
     body.replaceChildren(ul); body.insertAdjacentHTML('beforeend', '<p class="none" role="status" hidden>No match</p>');
     f.oninput = () => { const s = plain(f.value.trim()); let hit = 0; ul.querySelectorAll('li:not(.heads)').forEach(li => { const on = finds(li.querySelector('.n').textContent, s); li.hidden = !on; hit += on; }); body.querySelector('p.none').hidden = hit > 0; body.scrollTop = 0; };
-    document.documentElement.classList.add('held'); sheet.showModal(); body.scrollTop = 0; sheet.querySelector('.x').focus({ preventScroll: true }); listed(true);
+    document.documentElement.classList.add('held'); sheet.showModal(); body.scrollTop = 0; sheet.querySelector('.x').focus({ preventScroll: true }); listed();
   }
-  // the page round the dashboard keeps a step for the open list, so that Back closes it
-  function listed(open) { if (window.parent !== window) parent.postMessage({ type: 'sd-audience-list', open }, '*'); }
-  if (window.parent !== window) addEventListener('message', e => { if (e.source === parent && e.data && e.data.type === 'sd-audience-shut') closeSheet(); });
-  sheet.addEventListener('close', () => { document.documentElement.classList.remove('held'); listed(false); });
+  // on a phone the page round the dashboard keeps a step for an open region and one for the open list, so that Back closes them one after the other
+  let leave = null;      // the way back from the open region to the world
+  function listed() { const deep = (leave && document.body.dataset.view === 'all' ? 1 : 0) + (sheet.open ? 1 : 0); if (window.parent !== window) parent.postMessage({ type: 'sd-audience-list', open: deep > 0, deep }, '*'); }
+  if (window.parent !== window) addEventListener('message', e => { if (e.source !== parent || !e.data || e.data.type !== 'sd-audience-shut') return; if (sheet.open) closeSheet(e.data.to === 0 && leave ? () => leave && leave() : null); else if (leave) leave(); });
+  sheet.addEventListener('close', () => { document.documentElement.classList.remove('held'); listed(); });
   sheet.addEventListener('cancel', e => { e.preventDefault(); closeSheet(); });
   sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('.x')) closeSheet(); });
   // the sheet also follows a finger down
@@ -460,6 +472,7 @@
 
   function yearPhone(box, rows, o) {
     if (yearStop) yearStop();
+    if (leave) { leave = null; listed(); }
     const { RP, sumAt, names } = o, K = RP.dates.length - 1, q = s => box.querySelector(s);
     const lerp = (a, t) => { const i = Math.floor(t); return i >= K ? a[K] : a[i] + (a[i + 1] - a[i]) * (t - i); };
     const most = rows[0].total, R = v => v > 0 ? 1.7 + 9.6 * Math.sqrt(v / most) : 0;
@@ -475,19 +488,21 @@
     // first the regions; a tap opens one and shows its countries, a second tap one country
     const ol = q('.race'), home = q('.home'), what = q('.what'), more = q('.more'), the = x => (/^(United|Netherlands|Philippines|Bahamas|Maldives|Gambia)/.test(x) ? 'the ' : '') + x;
     const item = (it, go) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'row out'; b.tabIndex = -1; b.innerHTML = `<span class="n">${esc(it.name)}${it.many ? `<small>${it.many}</small>` : ''}</span><span class="c"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5l6.5 6.5L9 18.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="b"><i></i></span>`; b.addEventListener('click', () => { if (b.classList.contains('out')) return; go(); rise(); }); ol.appendChild(b); it.li = b; it.num = b.querySelector('.c'); it.bar = b.querySelector('i'); return it; };
-    const regs = byRegion(RP).map(g => item(Object.assign(g, { many: howMany(names, g.name) }), () => { choose(g.name); fly(VIEWBOX[g.name]); })), lead = [];
+    const regs = byRegion(RP).sort((a, b) => b.val(K) - a.val(K)).map(g => item(Object.assign(g, { many: howMany(names, g.name) }), () => { choose(g.name); fly(VIEWBOX[g.name]); })), lead = [];
     const room = g => { const k = C.filter(c => c.reg === g).length; return k <= 20 ? k : 12; };
     regs.forEach(g => C.filter(c => c.reg === g.name).sort((a, b) => b.r.total - a.r.total).slice(0, room(g.name)).forEach(c => lead.push(item({ c, name: c.r.name, reg: g.name, sure: !c.r.est, val: t => val(c, t) }, () => flyTo(c.r.id)))));
     const rest = document.createElement('div'); rest.className = 'rest'; rest.innerHTML = REMAINING; ol.after(rest);
     let group = 'World', one = null, shown = [];
-    const rank = t => { const first = sorted < -1; if (first) ol.classList.add('set'); const L = (group === 'World' ? regs : lead.filter(x => x.reg === group)).map(x => [x.val(t), x]).sort((a, b) => b[0] - a[0]).map(x => x[1]); if (L.length !== shown.length || L.some(x => !shown.includes(x))) { shown.forEach(x => { x.li.classList.add('out'); x.li.tabIndex = -1; }); L.forEach((x, k) => x.li.style.setProperty('--y', k)); void ol.offsetWidth; L.forEach(x => { x.li.classList.remove('out'); x.li.tabIndex = 0; }); } shown = L; shown.forEach((x, k) => x.li.style.setProperty('--y', k)); if (first) { void ol.offsetWidth; ol.classList.remove('set'); } sorted = t; };
+    const rank = t => { const first = sorted < -1; if (first) ol.classList.add('set'); const L = (group === 'World' ? regs : lead.filter(x => x.reg === group)).map(x => [x.val(t), x]).sort((a, b) => b[0] - a[0]).map(x => x[1]); if (L.length !== shown.length || L.some(x => !shown.includes(x))) { shown.forEach(x => { x.li.classList.add('out'); x.li.tabIndex = -1; }); L.forEach((x, k) => x.li.style.setProperty('--y', k)); void ol.offsetWidth; L.forEach(x => { x.li.classList.remove('out'); x.li.tabIndex = 0; }); } shown = L; shown.forEach((x, k) => x.li.style.setProperty('--y', k)); if (first) { void ol.offsetWidth; ol.classList.remove('set'); } inOrder(ol, shown.map(x => x.li)); sorted = t; };
     const choose = (g, c) => {
-      group = g; one = c || null; const reg = regs.find(x => x.name === g); box.classList.toggle('one', !!one); box.classList.toggle('zoomed', !!reg); what.textContent = reg ? 'in ' + the(one ? one.r.name : g) : 'listeners and viewers';
+      group = g; one = c || null; const reg = regs.find(x => x.name === g); box.classList.toggle('one', !!one); box.classList.toggle('undated', !!one && !one.s); box.classList.toggle('zoomed', !!reg); what.textContent = reg ? 'in ' + the(one ? one.r.name : g) : 'listeners and viewers';
       lands.forEach((p, nm) => p.classList.toggle('sel', !!one && nm === one.r.name)); C.forEach(x => { if (!x.g) return; x.g.classList.toggle('sel', x === one); x.g.classList.toggle('away', !!reg && x.reg !== g); });
-      const here = reg ? names.filter(x => regionOf(x) === g) : names; q('.reach b').textContent = n(here.length); q('.reach span').textContent = 'countries reached'; more.textContent = `See all ${n(here.length)} countries`; more.hidden = !!reg && here.length <= room(g); rest.hidden = !!reg; ol.style.setProperty('--n', reg ? lead.filter(x => x.reg === g).length : regs.length);
-      if (now >= 0) { rank(now); draw(now); }
+      const here = reg ? names.filter(x => regionOf(x) === g) : names; q('.reach b').textContent = n(here.length); q('.reach span').textContent = 'countries reached' + (one && reg ? ' in ' + the(g) : ''); more.textContent = `See all ${n(here.length)} countries`; more.hidden = !!reg && here.length <= room(g); rest.hidden = !!reg; ol.style.setProperty('--n', reg ? lead.filter(x => x.reg === g).length : regs.length);
+      heights(); if (now >= 0) { rank(now); draw(now); }
+      if (!!leave !== !!reg) { leave = reg ? world : null; listed(); }
     };
-    home.addEventListener('click', () => { choose('World'); fly(VIEWBOX.World); });
+    const world = () => { choose('World'); fly(VIEWBOX.World); };
+    home.addEventListener('click', world);
     flyTo = id => {
       const c = C.find(x => x.r.id === id); if (!c || !c.xy) return;
       halt(); if (now < K) { draw(K); }
@@ -502,11 +517,13 @@
     const dayAt = t => { const i = Math.floor(t); return i >= K ? days[K] : days[i] + (days[i + 1] - days[i]) * (t - i); };
     const tAt = x => { if (x <= days[0]) return 0; if (x >= days[K]) return K; let i = 0; while (days[i + 1] < x) i++; return i + (x - days[i]) / (days[i + 1] - days[i]); };
     const posAt = t => { const x = dayAt(t); let i = ms.length - 1; while (i > 0 && ms[i].a > x) i--; return i + Math.max(0, Math.min(.9999, (x - ms[i].a) / (ms[i].b - ms[i].a))); };
-    const grew = ms.map((m, i) => lerp(sumAt, tAt(m.b)) - (i ? lerp(sumAt, tAt(ms[i - 1].b)) : 0)), top = Math.sqrt(Math.max(...grew));
+    const ends = ms.map(m => tAt(m.b));
     const track = q('.track'), go = q('.go'), mo = q('.mo'), su = q('.su');
-    track.innerHTML = ms.map((m, i) => `<span class="mcol"><i style="--h:${Math.max(.08, Math.sqrt(Math.max(0, grew[i])) / top).toFixed(3)}"><u></u></i><em aria-hidden="true">${MON[m.m][0]}</em></span>`).join('');
+    track.innerHTML = ms.map(m => `<span class="mcol"><i><u></u></i><em aria-hidden="true">${MON[m.m][0]}</em></span>`).join('');
     track.setAttribute('aria-valuemin', 0); track.setAttribute('aria-valuemax', ms.length - 1);
     const cols = [...track.children], fills = cols.map(c => c.querySelector('u'));
+    // each bar is what its month brought to the number above it: the world's, the region's or the country's
+    const heights = () => { const g = group === 'World' ? null : regs.find(x => x.name === group), at = one ? t => val(one, t) : g ? t => g.val(t) : t => lerp(sumAt, t), v = ends.map(at), m = v.map((x, i) => Math.max(0, x - (i ? v[i - 1] : 0))), mx = Math.max(1e-9, ...m); cols.forEach((c, i) => c.firstElementChild.style.setProperty('--h', Math.max(.04, m[i] / mx).toFixed(3))); };
 
     let now = -1, whole = -1, month = -1, moving = false, raf = 0, sorted = -9, glide = () => {};
     function draw(t, live) {
@@ -519,11 +536,11 @@
       }
       const p = end ? ms.length : posAt(t), i = Math.min(ms.length - 1, Math.floor(p));
       if (i !== month) { month = i; cols.forEach((c, k) => c.classList.toggle('on', k === i)); fills.forEach((u, k) => { if (k !== i) u.style.transform = `scaleX(${k < i ? 1 : 0})`; }); track.setAttribute('aria-valuenow', i); }
-      mo.textContent = end ? SPAN : `${MONTH[ms[i].m]} ${ms[i].y}`;
+      const day = end ? SPAN : upTo(moving ? RP.dates[w] : isoOf(dayAt(t))); if (mo.textContent !== day) mo.textContent = day;
       fills[i].style.transform = `scaleX(${(p - i).toFixed(3)})`;
       const all = end ? sumAt[K] : lerp(sumAt, t), here = one ? val(one, t) : group === 'World' ? all : regs.find(x => x.name === group).val(t);
       if (end && group !== 'World' && !(one && !one.r.est)) su.innerHTML = `<i>≈</i>${n(near(here))}`; else su.textContent = n(here);
-      if (!moving) track.setAttribute('aria-valuetext', `${MONTH[ms[i].m]} ${ms[i].y}, ${n(here)}`);
+      if (!moving) track.setAttribute('aria-valuetext', `${day}, ${n(here)}`);
       if (Math.abs(t - sorted) > .2 || end) rank(t);
       const vals = shown.map(x => x.val(t)), mx = Math.max(1, ...vals);
       shown.forEach((x, k) => { x.num.textContent = end && x.sure !== true ? about(vals[k]) : n(vals[k]); x.bar.style.transform = `scaleX(${(vals[k] / mx).toFixed(4)})`; }); if (group === 'World') { const left = Math.max(0, all - vals.reduce((a, x) => a + x, 0)); rest.querySelector('.c').textContent = end ? about(left) : n(left); }
@@ -694,7 +711,7 @@
     if (!rendered[view]) { RENDER[view](); rendered[view] = true; } else document.querySelectorAll(`#${view} .card.play, #${view} .kpi.play, .sc[data-view="${view}"].play`).forEach(c => (plays.get(c) || []).forEach(f => f()));
     if (seen) document.querySelectorAll(`#${view} .card:not(.play), #${view} .kpi:not(.play), .sc[data-view="${view}"]:not(.play)`).forEach(c => seen.observe(c));
     if (location.hash !== '#' + view) history.replaceState(null, '', '#' + view);
-    if (window.parent !== window) parent.postMessage({ type: 'sd-audience-view', view }, '*');
+    if (window.parent !== window) { parent.postMessage({ type: 'sd-audience-view', view }, '*'); if (leave) listed(); }
   }
   // the old view goes softly before the new one comes
   let turn = 0;
@@ -706,32 +723,43 @@
   }));
   $('.tabs').addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; const tabs = [...document.querySelectorAll('.tab:not([hidden])')]; const i = tabs.findIndex(t => t.getAttribute('aria-selected') === 'true'); const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length].dataset.view; show(next); document.querySelector(`.tab[data-view="${next}"]`).focus(); e.preventDefault(); });
   addEventListener('hashchange', () => show(viewOf(location.hash)));
-  let rt, lastW = innerWidth; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth === lastW) return; lastW = innerWidth; for (const v in rendered) { const p = document.getElementById(v); p.classList.add('settled'); if (p.classList.contains('active')) RENDER[v](); else rendered[v] = false; } }, 150); });
-  addEventListener('beforeprint', () => { still = true; document.querySelectorAll('.panel').forEach(p => p.classList.add('active')); for (const v in RENDER) { RENDER[v](); rendered[v] = true; } });
-  addEventListener('afterprint', () => { still = CALM.matches; show(viewOf(location.hash)); });
+  let rt, lastW = innerWidth; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth === lastW && !window.dressed) return; window.dressed = false; lastW = innerWidth; for (const v in rendered) { const p = document.getElementById(v); p.classList.add('settled'); if (p.classList.contains('active')) RENDER[v](); else rendered[v] = false; } }, 150); });
+  // on paper: from a wide window all four parts; from a phone the part that is open, as it stands there, in its whole length (an open region stays open)
+  const narrow = m => { const l = $('link[href*="phone.css"]'); if (l) l.media = m; };          // a sheet is wider than a phone
+  addEventListener('beforeprint', () => { still = true; const phone = $('.ph') || PHONE(), p = $('.panel.active');
+    if (phone && p) { document.documentElement.classList.add('paper'); narrow('all'); p.classList.add('settled'); p.querySelectorAll('.card, .kpi').forEach(c => { c.classList.add('play'); (plays.get(c) || []).forEach(f => f()); }); return; }
+    document.querySelectorAll('.panel').forEach(p => p.classList.add('active')); for (const v in RENDER) { RENDER[v](); rendered[v] = true; } });
+  addEventListener('afterprint', () => { document.documentElement.classList.remove('paper'); narrow('(max-width: 640px)'); still = CALM.matches; show(viewOf(location.hash)); });
   if (!D.website) document.querySelector('.tab[data-view="website"]').hidden = true;
   document.documentElement.classList.toggle('motion', !still && !!seen);
   document.querySelectorAll('.bg .stroke path, .swash path').forEach(p => p.setAttribute('pathLength', 1));
-  show(viewOf(location.hash));
+  show(window.wish || viewOf(location.hash)); window.ready = true;
+  // on a phone the page comes back to where one was reading, before it is seen, and once more when the lettering has given it its final length
+  { const y = +new URLSearchParams(location.search).get('y'); if (y > 0 && !EMBEDDED && !window.wish) { let own = false; const back = () => { if (!own) window.scrollTo({ top: y, behavior: 'instant' }); }; back(); requestAnimationFrame(back); if (document.fonts) document.fonts.ready.then(back); ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(t => addEventListener(t, () => { own = true; }, { passive: true })); } }
   // an embedded frame reports its height to the host; the report goes out before any position reply, so the host can scroll within the full height
   const report = () => { if (EMBEDDED) parent.postMessage({ type: 'sd-audience-height', height: Math.ceil(document.body.getBoundingClientRect().height) }, '*'); };
   // once the visitor has picked a tab or scrolled, a late where-request from the host is ignored rather than moving the page under them
   let userNav = false; document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { userNav = true; }));
   ['wheel', 'touchstart', 'keydown'].forEach(t => addEventListener(t, () => { userNav = true; }, { passive: true }));
   if (window.parent !== window) {
+    // on a phone the page around it cannot know how long this one is: it needs the length for paper
+    if (!EMBEDDED && window.ResizeObserver) new ResizeObserver(() => parent.postMessage({ type: 'sd-audience-long', height: document.documentElement.scrollHeight - $('.tabs').offsetHeight }, '*')).observe(document.body);
     // the host may ask where a part of the page sits: an embedded frame replies with the position, a standalone frame scrolls itself
     onWhere = e => {
       if (!e.data || e.data.type !== 'sd-audience-where') return;
       if (e.origin !== 'https://thesectordebrief.com' && !/^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(e.origin)) return;
       const own = /^[a-z]-[a-z]+-card$/.test(e.data.what), target = own ? '#' + e.data.what : { map: '#scene' }[e.data.what]; if (!target || userNav) return;
       if (!own && !document.getElementById('all').classList.contains('active')) show('all');
-      const el = document.querySelector(target); if (!el) return;
+      let el = document.querySelector(target); if (own && el && !el.getClientRects().length) el = document.querySelector('.sc.active .reach') || el;      // the narrow page shows the regions under the map instead of the table
+      if (!el) return;
       if (EMBEDDED) { report(); parent.postMessage({ type: 'sd-audience-pos', what: e.data.what, top: el.getBoundingClientRect().top + scrollY }, e.origin); }
       else { const y = Math.max(0, el.getBoundingClientRect().top + scrollY - 12); if (e.data.now) window.scrollTo({ top: y, behavior: 'instant' }); else scrollPage(y); }
     };
     if (pendingWhere) { const e = pendingWhere; pendingWhere = null; onWhere(e); }
     // which part stands on the screen: kept by the page around it when a phone is turned or unfolded
-    const tell = y => { let what = '', best = -1e9; document.querySelectorAll('.panel.active .card[id]').forEach(c => { const r = c.getBoundingClientRect(); if (r.height && r.top <= y && r.top > best) { best = r.top; what = c.id; } }); parent.postMessage({ type: 'sd-audience-at', what }, '*'); };
+    const tell = y => { let what = '', best = -1e9; document.querySelectorAll('.panel.active .card[id]').forEach(c => { const r = c.getBoundingClientRect(); if (r.height && r.top <= y && r.top > best) { best = r.top; what = c.id; } });
+      const land = !what && PHONE() && document.querySelector('.sc.active .reach'); if (land && land.getBoundingClientRect().top <= y) what = 't-geo-card';      // the regions under the map stand for the table of countries on a wide page
+      parent.postMessage({ type: 'sd-audience-at', what, y: EMBEDDED ? 0 : Math.round(scrollY) }, '*'); };
     if (EMBEDDED) addEventListener('message', e => { if (e.source === parent && e.data && e.data.type === 'sd-audience-what' && Number.isFinite(e.data.y)) tell(e.data.y); });
     else { let st = 0; addEventListener('scroll', () => { clearTimeout(st); st = setTimeout(() => tell(innerHeight * .4), 160); }, { passive: true }); }
   }
